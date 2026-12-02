@@ -425,6 +425,12 @@ function panelRot(){
     '<div class="fila2"><div><label for="rt-a">Desde</label><input type="date" id="rt-a" value="'+d0+'" min="'+y+'-01-01" max="'+y+'-12-31"></div><div><label for="rt-b">Hasta</label><input type="date" id="rt-b" value="'+y+'-12-31" min="'+y+'-01-01" max="'+y+'-12-31"></div></div>'+
     '<p class="nota">Códigos que tienes: '+esc(paleta().join(', '))+'</p><p style="margin-top:8px"><button class="btn pri" data-gr="1">Aplicar rotación</button></p><div id="rtmsg"></div></div>';
 }
+function selTurnoHoja(i){
+  const x=info(pack,i),o=(store.ed[pack.y]||{})[i]||{},cur=o.c!==undefined?o.c:'';
+  const opt=(v,t,sel)=>'<option value="'+esc(v)+'"'+(sel?' selected':'')+'>'+esc(t)+'</option>';
+  return '<div class="sh-sec"><label for="sh-c">Turno de este día</label><select id="sh-c">'+opt('',(propio()?'Libre (sin marcar)':'Como en el cuadrante'),cur==='')+opt('-','Libre',cur==='-')+opt('V','Vacaciones',cur==='V')+
+    paleta().map(c=>opt(c,'Turno '+c+(legG(pack,c)&&legG(pack,c)[1]?' · '+horTxt(legG(pack,c)[1]):''),cur===c)).join('')+'</select></div>';
+}
 function editorDia(i){
   const x=info(pack,i),o=(store.ed[pack.y]||{})[i]||{},cods=paleta();
   const opt=(v,t,sel)=>'<option value="'+esc(v)+'"'+(sel?' selected':'')+'>'+esc(t)+'</option>';
@@ -451,7 +457,7 @@ function hojaDia(i){
     extra='<div class="lista" style="margin-top:8px"><div><span>Horas del turno</span><b>'+h(tot)+' h</b></div><div><span>Horas nocturnas (22–06)</span><b>'+h(noc)+' h</b></div>'+((w===0||w===6||fe.has(i))?'<div><span>Día de plus</span><b>'+(fe.has(i)?'festivo':(w===6?'sábado':'domingo'))+'</b></div>':'')+'</div>';}
   const cd=x.l?abLug(x.l):'';
   return '<div class="sheet-bg"><div class="sheet" role="dialog" aria-label="Detalle del día"><div class="sh-asa"></div>'+detalleDia(i)+extra+
-    (hojaEd?editorDia(i):'<div class="sh-sec"><label for="sh-l">Puesto de trabajo de este día'+(cd?' <span class="ab2">'+esc(cd)+'</span>':'')+'</label><input type="text" id="sh-l" data-lug="1" autocomplete="off" value="'+esc(x.l||'')+'" placeholder="Escribe el código o el puesto"><p style="margin-top:8px"><button class="btn pri" data-shl="1">Asignar puesto</button> '+(x.l?'<button class="btn" data-shq="1">Quitar</button>':'')+'</p></div>'+
+    (hojaEd?editorDia(i):selTurnoHoja(i)+'<div class="sh-sec"><label for="sh-l">Puesto de trabajo de este día'+(cd?' <span class="ab2">'+esc(cd)+'</span>':'')+'</label><input type="text" id="sh-l" data-lug="1" autocomplete="off" value="'+esc(x.l||'')+'" placeholder="Escribe el código o el puesto"><p style="margin-top:8px"><button class="btn pri" data-shl="1">Asignar puesto</button> '+(x.l?'<button class="btn" data-shq="1">Quitar</button>':'')+'</p></div>'+
     '<div class="sh-sec"><button class="btn" data-she="1">✎ Editar este día</button> <button class="btn" data-shm="1">▦ Marcar varios días</button></div>')+
     '<p style="margin-top:12px;text-align:center"><button class="btn" data-shx="1">Cerrar</button></p></div></div>';
 }
@@ -626,7 +632,7 @@ document.addEventListener('click',e=>{
     const sg=segs(a+'-'+b),hs=sg.length?Math.round(sg.reduce((x,y)=>x+y[1]-y[0],0)/6)/10:null,l=($('nt-l').value||'').trim();
     store.pal[c]=['T',a+'-'+b,hs,l];if(l)store.lug[c]=l;guardar();brush=c;nuevoT=false;render();return;}
   if(e.target.closest('[data-shx]')||e.target.classList.contains('sheet-bg')){hoja=-1;hojaEd=false;render();return;}
-  if(e.target.closest('[data-shl]')){const v=($('sh-l').value||'').trim();setEd(hoja,{l:v});hoja=-1;render();return;}
+  if(e.target.closest('[data-shl]')){const v=($('sh-l').value||'').trim();if(v&&info(pack,hoja).tipo!=='T'){alert('Ese día está libre. Elige primero el turno arriba y luego asigna el puesto.');return;}setEd(hoja,{l:v});hoja=-1;render();return;}
   if(e.target.closest('[data-shq]')){setEd(hoja,{l:''});hoja=-1;render();return;}
   if(e.target.closest('[data-she]')&&tab==='anio'){selDia=hoja;hojaEd=true;render();setTimeout(()=>{const x=document.getElementById('ed-c');if(x)x.scrollIntoView({block:'center'});},50);return;}
   if(e.target.closest('[data-she]')){selDia=hoja;mes=fec(pack.y,hoja).getUTCMonth();edit=true;brush=null;brushLug='';hoja=-1;tab='mes';render();setTimeout(()=>{const x=document.querySelector('.det input,.det select');if(x)x.scrollIntoView({block:'center'});},50);return;}
@@ -665,7 +671,7 @@ document.addEventListener('click',e=>{
     a.download='cuadrante_'+pack.y+'_'+(pack.et==='definitivo'?'definitivo':'prevision')+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   }
 });
-document.addEventListener('change',e=>{if(e.target.id==='pv')comparar();if(e.target.id==='fpdf'&&e.target.files[0])cargarPDF(e.target.files[0]);if(e.target.id==='bkf'&&e.target.files[0]){recuperarCopia(e.target.files[0]);e.target.value='';}});
+document.addEventListener('change',e=>{if(e.target.id==='sh-c'&&hoja>=0){const v=e.target.value;setEd(hoja,{c:v||undefined});if(!v){const o=(store.ed[pack.y]||{})[hoja];if(o){delete o.c;guardar();}}render();return;}if(e.target.id==='pv')comparar();if(e.target.id==='fpdf'&&e.target.files[0])cargarPDF(e.target.files[0]);if(e.target.id==='bkf'&&e.target.files[0]){recuperarCopia(e.target.files[0]);e.target.value='';}});
 async function cargarPDF(f){
   const out=$('fmsg');
   try{
