@@ -2,7 +2,6 @@
   "name": "Mi cuadrante · CCOO Hábitat Ilunion Seguridad Sevilla",
   "short_name": "Mi cuadrante",
   "description": "Tu cuadrante anual, los fallos detectados por la Sección Sindical y la comprobación de tus vacaciones.",
-  "start_url": "./micuadrante.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

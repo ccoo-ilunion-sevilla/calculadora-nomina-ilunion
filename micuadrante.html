@@ -712,9 +712,14 @@ async function desdeHash(){
   const h=location.hash;if(!h.startsWith('#d='))return false;
   try{
     const p=await decodificar(h.slice(3));
+    // Abierta desde el icono de inicio: el enlace va dentro del icono. Solo se carga si este móvil aún no tiene su cuadrante,
+    // para no pisar una versión más nueva que el trabajador haya cargado después.
+    const act=store.packs[p.y]&&store.packs[p.y].actual;
+    if(esApp()&&act&&act.mat===p.mat){cargarActivo();return true;}
     if(importar(p)){cargarActivo();tab='hoy';selDia=-1;}
   }catch(err){window.__msg=err.message;}
-  history.replaceState(null,'',location.pathname+location.search);
+  // El enlace se deja en la barra de direcciones para que «Añadir a pantalla de inicio» lo guarde dentro del icono
+  // (en iPhone el icono tiene su propio almacenamiento y sin el enlace se abriría vacío).
   return true;
 }
 window.addEventListener('hashchange',async()=>{if(await desdeHash())render();});
