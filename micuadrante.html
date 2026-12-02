@@ -369,6 +369,7 @@ function resumenMes(y,m){
         if(hm>=1320||hm<360){const ni=hm>=1320?i+dd:i+dd-1,f=fec(y,Math.min(Math.max(ni,0),nd-1));if(ni>=0&&ni<nd&&f.getUTCMonth()===11){if(f.getUTCDate()===24)n24=true;if(f.getUTCDate()===31)n31=true;}}
       }});
     nocP+=tNoc>=240?Math.min(tTot,480):tNoc;
+    if(x.horas!=null&&Math.abs(x.horas*60-tTot)>1)tr+=x.horas*60-tTot;// manda el cómputo de la empresa
   }
   const h=x=>String(Math.round(x/6)/10).replace('.',',');
   return '<div class="card"><h2>Horas de '+MES[m].toLowerCase()+' para tu nómina</h2><div class="lista">'+
