@@ -180,6 +180,19 @@ const fmt=(y,i)=>{const d=fec(y,i);return DS[d.getUTCDay()]+' '+String(d.getUTCD
 const corto=(y,i)=>fmt(y,i).slice(4);
 const hoyIdx=y=>{const n=new Date();return n.getFullYear()===y?idx(y,n.getMonth(),n.getDate()):-1;};
 
+/* ---------- enlaces dados de baja (nº de empleado cifrado, no en claro) ---------- */
+const BLOQ=new Set(['oaq0t7']);
+const hmat=m=>{let h=2166136261;for(const ch of 'mc·'+m){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return (h>>>0).toString(36);};
+const bloqueado=p=>!!(p&&p.mat&&BLOQ.has(hmat(String(p.mat))));
+function despedida(){
+  window.__bloq=true;
+  const logo=(document.querySelector('.logos img')||{}).src||'';
+  document.body.innerHTML='<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px;background:#fff;font-family:inherit">'+
+   (logo?'<img src="'+logo+'" alt="CCOO Hábitat" style="max-width:280px;width:80%;height:auto;margin-bottom:36px">':'')+
+   '<div style="font-size:26px;font-weight:800;color:#14161A;line-height:1.3">Gracias por todo</div>'+
+   '<div style="font-size:20px;color:#CC0000;font-weight:700;margin-top:10px">Te esperamos de vuelta pronto</div>'+
+   '<div style="margin-top:40px;font-size:13px;color:#4A5058">Sección Sindical de CCOO · Ilunion Seguridad Sevilla</div></div>';
+}
 /* ---------- decodificación del enlace ---------- */
 const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
 async function decodificar(s){
@@ -194,6 +207,7 @@ async function decodificar(s){
 }
 const firma=p=>p.et+'|'+p.D.join(',');
 function importar(p){
+  if(bloqueado(p)){despedida();throw new Error('');}
   if(!p||p.v!==1||!Array.isArray(p.D)||!p.y)throw new Error('El enlace no tiene el formato esperado.');
   const act=store.packs[p.y]&&store.packs[p.y].actual;
   if(act&&act.mat&&p.mat&&act.mat!==p.mat&&!confirm('Este enlace es de otro trabajador (nº '+p.mat+') y en este móvil tienes guardado el nº '+act.mat+'. ¿Sustituirlo?'))return false;
@@ -583,7 +597,7 @@ function sindical(){
     '<p class="afi-pie">Solo entrar a mirar no te compromete a nada. Puedes informarte, dejarlo a medias o darte de baja cuando quieras.</p></div>';
 }
 /* ---------- render ---------- */
-function render(){
+function render(){if(window.__bloq)return;
   cab();
   const t=$('tabs');
   if(!pack){t.classList.add('oculto');$('app').innerHTML=vBienvenida(window.__msg)+sindical();return;}
@@ -723,7 +737,10 @@ async function desdeHash(){
   return true;
 }
 window.addEventListener('hashchange',async()=>{if(await desdeHash())render();});
-(async function(){cargarActivo();await desdeHash();render();})();
+(async function(){
+  if(Object.values(store.packs||{}).some(e=>bloqueado(e&&e.actual))){despedida();return;}
+  if(location.hash.startsWith('#d=')){try{if(bloqueado(await decodificar(location.hash.slice(3)))){despedida();return;}}catch(e){}}
+  cargarActivo();await desdeHash();render();})();
 })();
 </script>
 </body>
