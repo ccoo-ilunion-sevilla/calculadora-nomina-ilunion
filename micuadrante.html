@@ -184,6 +184,10 @@ const hoyIdx=y=>{const n=new Date();return n.getFullYear()===y?idx(y,n.getMonth(
 const BLOQ=new Set(['oaq0t7']);
 const hmat=m=>{let h=2166136261;for(const ch of 'mc·'+m){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return (h>>>0).toString(36);};
 const bloqueado=p=>!!(p&&p.mat&&BLOQ.has(hmat(String(p.mat))));
+/* avisos que la sección añade después a un enlace ya enviado (nº cifrado; solo texto, sin datos de turnos) */
+const AVISOS={'eoqx9a':[['e','Tu cuadrante lleva la rotación de otro compañero','Este cuadrante de la empresa (previsión y definitivo) tiene tu rotación cambiada con la de un compañero; tus vacaciones sí están bien. CCOO lo reclamó el 01/12/2026 y la empresa aún no lo ha corregido. Pide a tu delegado el enlace con tu rotación correcta y no te fíes de los turnos de este.','Sección Sindical CCOO',[]]]};
+function avisoSeccion(){const a=pack&&pack.mat&&pack.et!=='propio'&&AVISOS[hmat(String(pack.mat))];return a?a.map(x=>'<div class="aviso err"><b>'+esc(x[1])+'</b><br>'+esc(x[2])+'</div>').join(''):'';}
+function avisosExtra(p){if(!p||!p.mat||p.et==='propio')return;const a=AVISOS[hmat(String(p.mat))];if(!a)return;p.F=p.F||[];a.forEach(x=>{if(!p.F.some(f=>f[1]===x[1]))p.F.unshift(x);});}
 function despedida(){
   window.__bloq=true;
   const logo=(document.querySelector('.logos img')||{}).src||'';
@@ -260,7 +264,7 @@ async function recuperarCopia(f){
 }
 function cargarActivo(){
   const y=store.ultimo,e=y&&store.packs[y];
-  pack=e?e.actual:null;prev=e?e.previa||null:null;
+  pack=e?e.actual:null;prev=e?e.previa||null:null;avisosExtra(pack);
   if(pack){const h=hoyIdx(pack.y);mes=(h>=0&&h<nDias(pack.y))?fec(pack.y,h).getUTCMonth():0;}
 }
 
@@ -346,7 +350,7 @@ function cajaInstalar(){
     '<p style="margin-top:8px"><button class="btn" data-noinst="1">Ya la tengo</button></p></div>';
 }
 function vHoy(){
-  const y=pack.y,N=nDias(y),h=hoyIdx(y);let html=cajaInstalar()+avisoCopia();
+  const y=pack.y,N=nDias(y),h=hoyIdx(y);let html=avisoSeccion()+cajaInstalar()+avisoCopia();
   if(h>=0&&h<N){
     const x=info(pack,h);
     html+='<div class="card"><h2>Hoy · '+fmt(y,h)+'</h2><div class="hoy"><div class="cod '+cls(h)+'">'+esc(x.c||'—')+'</div><div><div class="hh">'+(x.tipo==='T'?esc(horTxt(x.hor)):esc(nombreTipo[x.tipo]||'Libre'))+'</div><div class="nota">'+esc(descDia(pack,h))+'</div></div></div></div>';
