@@ -167,9 +167,36 @@ const KEY='mc_v1',DIA=1440;
 const MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const DS=['dom','lun','mar','mié','jue','vie','sáb'],DL=['L','M','X','J','V','S','D'];
 let store={packs:{},pet:{},ultimo:null,ed:{},pal:{},lug:{},hx:{},fx:{}},pack=null,prev=null,tab='hoy',mes=0,selDia=-1,verCambios=false,edit=false,brush=null,brushLug='',nuevoT=false,gesT=false,edT=null,rotT=false,hoja=-1;
-try{store=Object.assign(store,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
+/* Cada trabajador (nº de empleado) tiene su propio espacio en el móvil: sus cuadrantes y sus marcas.
+   Así, abrir el enlace de otro compañero (p. ej. el delegado que los revisa) no mezcla turnos ni marcas. */
+const VACIO=()=>({packs:{},pet:{},ultimo:null,ed:{},pal:{},lug:{},hx:{},fx:{}});
+const claveDe=m=>m?String(m):'_';
+let raiz={};try{raiz=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){raiz={};}
+if(!raiz.perfiles){ // formato antiguo: un solo espacio por año
+  const old=Object.assign(VACIO(),raiz),perf={};let dueno=null;
+  Object.keys(old.packs||{}).forEach(y=>{const e=old.packs[y]||{},a=e.actual,pv=e.previa;
+    if(a&&pv&&pv.mat&&a.mat&&String(pv.mat)!==String(a.mat)){ // el último enlace abierto era de otro: lo de antes es del dueño
+      const kd=claveDe(pv.mat),ka=claveDe(a.mat);(perf[kd]=perf[kd]||VACIO()).packs[y]={actual:pv};(perf[ka]=perf[ka]||VACIO()).packs[y]={actual:a};
+      perf[kd].ultimo=+y;perf[ka].ultimo=+y;dueno=dueno||kd;
+    }else if(a){const k=claveDe(a.mat);(perf[k]=perf[k]||VACIO()).packs[y]=e;perf[k].ultimo=+y;dueno=dueno||(String(y)===String(old.ultimo)?k:null);}
+  });
+  if(!dueno){const u=old.ultimo&&old.packs[old.ultimo]&&old.packs[old.ultimo].actual;dueno=u?claveDe(u.mat):(Object.keys(perf)[0]||'_');}
+  const d=perf[dueno]=perf[dueno]||VACIO();['pet','ed','pal','lug','hx','fx','bk','noInst'].forEach(k=>{if(old[k]!==undefined)d[k]=old[k];});
+  if(!d.ultimo&&old.ultimo)d.ultimo=old.ultimo;
+  raiz={perfiles:perf,act:dueno};
+  try{localStorage.setItem(KEY,JSON.stringify(raiz));}catch(e){}
+}
+store=Object.assign(VACIO(),raiz.perfiles[raiz.act]||{});
 store.ed=store.ed||{};store.pal=store.pal||{};store.lug=store.lug||{};
-const guardar=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}};
+const guardar=()=>{try{raiz.perfiles[raiz.act]=store;localStorage.setItem(KEY,JSON.stringify(raiz));}catch(e){}};
+function usarPerfil(k){raiz.perfiles[raiz.act]=store;raiz.act=k;store=Object.assign(VACIO(),raiz.perfiles[k]||{});store.ed=store.ed||{};store.pal=store.pal||{};store.lug=store.lug||{};}
+const perfilesGuardados=()=>Object.keys(raiz.perfiles||{}).filter(k=>{const pr=raiz.perfiles[k];return pr&&Object.values(pr.packs||{}).some(e=>e&&e.actual);});
+function cajaPerfiles(){
+  const ks=perfilesGuardados();if(ks.length<2)return '';
+  return '<div class="card"><h2>Cuadrantes en este móvil</h2><p class="nota">Cada uno guarda sus propias marcas.</p><p style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">'+
+    ks.map(k=>{const pr=raiz.perfiles[k],u=pr.packs[pr.ultimo]||Object.values(pr.packs).find(e=>e&&e.actual),a=u&&u.actual;
+      return '<button class="btn'+(k===raiz.act?' pri':'')+'" data-perfil="'+esc(k)+'" style="width:auto">'+esc((a&&a.n)||'Sin nombre')+(a&&a.mat?' · '+esc(a.mat):'')+'</button>';}).join('')+'</p></div>';
+}
 
 /* ---------- fechas ---------- */
 const nDias=y=>((y%4===0&&y%100!==0)||y%400===0)?366:365;
@@ -213,8 +240,11 @@ const firma=p=>p.et+'|'+p.D.join(',');
 function importar(p){
   if(bloqueado(p)){despedida();throw new Error('');}
   if(!p||p.v!==1||!Array.isArray(p.D)||!p.y)throw new Error('El enlace no tiene el formato esperado.');
+  if(p.mat){const k=claveDe(p.mat);
+    if(k!==raiz.act){const vacio=!Object.values(store.packs||{}).some(e=>e&&e.actual);
+      if(vacio&&raiz.act==='_'&&!raiz.perfiles[k]){delete raiz.perfiles['_'];raiz.act=k;} // perfil sin dueño aún: pasa a ser de este nº
+      else usarPerfil(k);}}
   const act=store.packs[p.y]&&store.packs[p.y].actual;
-  if(act&&act.mat&&p.mat&&act.mat!==p.mat&&!confirm('Este enlace es de otro trabajador (nº '+p.mat+') y en este móvil tienes guardado el nº '+act.mat+'. ¿Sustituirlo?'))return false;
   const e=store.packs[p.y]||{};
   if(p.ms&&act&&act.y===p.y){ // actualización de uno o varios meses: se fusiona con lo que ya tiene
     const m2=JSON.parse(JSON.stringify(act));
@@ -258,8 +288,9 @@ async function recuperarCopia(f){
     if(!d||d.app!=='micuadrante'||!d.store||!d.store.packs)throw new Error('Este archivo no es una copia de Mi cuadrante.');
     const n=Object.values(d.store.packs).map(e=>e&&e.actual&&e.actual.y).filter(Boolean).join(', ');
     if(pack&&!confirm('Se va a sustituir lo que tienes en este móvil por la copia del '+new Date(d.f).toLocaleDateString('es-ES')+' (cuadrante '+n+'). ¿Seguir?'))return;
-    const base={packs:{},pet:{},ultimo:null,ed:{},pal:{},lug:{},hx:{},fx:{}};
-    store=Object.assign(base,d.store);guardar();cargarActivo();tab='hoy';selDia=-1;hoja=-1;window.__msg=null;render();window.scrollTo(0,0);
+    const ds=d.store.perfiles?(d.store.perfiles[d.store.act]||{}):d.store;
+    const u=ds.packs&&(ds.packs[ds.ultimo]||Object.values(ds.packs)[0]),k=claveDe(u&&u.actual&&u.actual.mat);
+    raiz.perfiles[raiz.act]=store;raiz.act=k;store=Object.assign(VACIO(),ds);guardar();cargarActivo();tab='hoy';selDia=-1;hoja=-1;window.__msg=null;render();window.scrollTo(0,0);
   }catch(err){if(out)out.innerHTML='<div class="aviso err">'+esc(err.message||'No se ha podido leer el archivo.')+'</div>';}
 }
 function cargarActivo(){
@@ -350,7 +381,7 @@ function cajaInstalar(){
     '<p style="margin-top:8px"><button class="btn" data-noinst="1">Ya la tengo</button></p></div>';
 }
 function vHoy(){
-  const y=pack.y,N=nDias(y),h=hoyIdx(y);let html=avisoSeccion()+cajaInstalar()+avisoCopia();
+  const y=pack.y,N=nDias(y),h=hoyIdx(y);let html=cajaPerfiles()+avisoSeccion()+cajaInstalar()+avisoCopia();
   if(h>=0&&h<N){
     const x=info(pack,h);
     html+='<div class="card"><h2>Hoy · '+fmt(y,h)+'</h2><div class="hoy"><div class="cod '+cls(h)+'">'+esc(x.c||'—')+'</div><div><div class="hh">'+(x.tipo==='T'?esc(horTxt(x.hor)):esc(nombreTipo[x.tipo]||'Libre'))+'</div><div class="nota">'+esc(descDia(pack,h))+'</div></div></div></div>';
@@ -675,6 +706,7 @@ document.addEventListener('click',e=>{
     store.packs[y]={actual:{v:1,y,mat:'',n:'',c:'',et:'propio',f:new Date().toISOString().slice(0,10),L:{},D:Array(n).fill(''),F:[],Hm:Array(12).fill(0),Tt:0,Tw:0,vm:31,rg:[144,176,134,162],red:true,fe:[],tel:''}};
     store.ultimo=y;guardar();cargarActivo();tab='mes';edit=true;render();return;}
   if(e.target.id==='copia-mail'){const b=e.target;navigator.clipboard&&navigator.clipboard.writeText(MAILS).then(()=>{b.textContent='Dirección copiada';setTimeout(()=>b.textContent=MAILS,1800);}).catch(()=>{});return;}
+  const pf=e.target.closest('[data-perfil]');if(pf){usarPerfil(pf.dataset.perfil);guardar();cargarActivo();tab='hoy';selDia=-1;hoja=-1;render();window.scrollTo(0,0);return;}
   if(e.target.closest('[data-bkg]')){guardarCopia();return;}
   if(e.target.closest('[data-inst]')&&instEv){instEv.prompt();instEv.userChoice.finally(()=>{instEv=null;render();});return;}
   if(e.target.closest('[data-noinst]')){store.noInst=true;guardar();render();return;}
@@ -732,8 +764,8 @@ async function desdeHash(){
     const p=await decodificar(h.slice(3));
     // Abierta desde el icono de inicio: el enlace va dentro del icono. Solo se carga si este móvil aún no tiene su cuadrante,
     // para no pisar una versión más nueva que el trabajador haya cargado después.
-    const act=store.packs[p.y]&&store.packs[p.y].actual;
-    if(esApp()&&act&&act.mat===p.mat){cargarActivo();return true;}
+    const kp=claveDe(p.mat),pr=raiz.perfiles[kp];
+    if(esApp()&&pr&&pr.packs&&pr.packs[p.y]&&pr.packs[p.y].actual){if(kp!==raiz.act){usarPerfil(kp);guardar();}cargarActivo();return true;}
     if(importar(p)){cargarActivo();tab='hoy';selDia=-1;}
   }catch(err){window.__msg=err.message;}
   // El enlace se deja en la barra de direcciones para que «Añadir a pantalla de inicio» lo guarde dentro del icono
