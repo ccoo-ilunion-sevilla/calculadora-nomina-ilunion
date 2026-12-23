@@ -208,7 +208,7 @@ const corto=(y,i)=>fmt(y,i).slice(4);
 const hoyIdx=y=>{const n=new Date();return n.getFullYear()===y?idx(y,n.getMonth(),n.getDate()):-1;};
 
 /* ---------- enlaces dados de baja (nº de empleado cifrado, no en claro) ---------- */
-const BLOQ=new Set(['oaq0t7']);
+const BLOQ=new Set([]);
 const hmat=m=>{let h=2166136261;for(const ch of 'mc·'+m){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return (h>>>0).toString(36);};
 const bloqueado=p=>!!(p&&p.mat&&BLOQ.has(hmat(String(p.mat))));
 /* avisos que la sección añade después a un enlace ya enviado (nº cifrado; solo texto, sin datos de turnos) */
