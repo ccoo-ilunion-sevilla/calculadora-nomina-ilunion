@@ -143,6 +143,8 @@ table.h td.bad{background:#FFD9D9;font-weight:700}
 .ley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--tinta-2)}.ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
 .frs{font-size:14.5px;margin-top:10px}.frs p+p{margin-top:4px}
 .dtl{margin-top:12px;border-top:1px solid var(--linea)}.dtl summary{padding:12px 0 6px;font-weight:700;font-size:14px;color:var(--azul);cursor:pointer}
+.mot{display:grid;gap:8px;margin-top:14px}.mot button{text-align:left;background:var(--papel);border:3px solid transparent;border-radius:10px;padding:10px 12px;min-height:54px;color:var(--tinta);font:500 14px/1.3 'Inter',sans-serif;cursor:pointer}
+.mot b{display:block;font-size:15.5px}.mot small{font-size:13px;color:var(--tinta-2)}.mot [aria-pressed=true]{border-color:#A3245C;background:#FBEAF2}
 /* hoja del día: botones */
 .sh-t{font-family:'Archivo Black',sans-serif;font-size:23px;line-height:1.1}
 .sh-s{font-size:15px;margin-top:4px}
@@ -352,7 +354,7 @@ function info(p,i,raw){
   if(esForm(c)&&!hor&&horas==null)horas=5;
   if(o&&o.h){tipo='T';hor=o.h;const sg=segs(o.h);horas=sg.length?Math.round(sg.reduce((a,x)=>a+x[1]-x[0],0)/6)/10:null;if(!c)c='·';}
   const l=(o&&o.l)||(c&&(store.lug[c]||(p.lg&&p.lg[c])))||'';
-  return{c,tipo,hor,horas,l,ed:!!o&&Object.keys(o).some(k=>k!=='x'&&k!=='rec'&&k!=='hd'),n:(o&&o.n)||''};
+  return{c,tipo,hor,horas,l,ed:!!o&&Object.keys(o).some(k=>k!=='x'&&k!=='rec'&&k!=='hd'),n:(o&&o.n)||'',m:(o&&o.m)||''};
 }
 const minu=h=>{const m=h.match(/^(\d{2}):(\d{2})$/);return m?(+m[1])*60+(+m[2]):null;};
 function segs(hor){
@@ -367,7 +369,19 @@ const nombreTipo={T:'Turno',L:'Libre',V:'Vacaciones',B:'Baja',P:'Permiso / otros
 /* ausencias que marca el trabajador (minúsculas: no chocan con los códigos de la empresa) */
 const NR='P.NR';// permiso no retribuido: no computa y sus horas quedan por recuperar
 const AUS=[['Baja','B','Baja'],['Perm','P','Permiso retribuido'],[NR,'P','Permiso no retribuido'],['A.P.','P','Asuntos propios'],['Nac','P','Nacimiento'],['Boda','P','Mi boda']];
-const nomAus=x=>{const a=AUS.find(k=>k[0]===x.c);return a?a[2]:(nombreTipo[x.tipo]||x.tipo)+' ('+x.c+')';};
+/* motivos del permiso retribuido: V Convenio Ilunion Seguridad (BOE-A-2023-7389), arts. 59, 60 y 82; enfermedad, art. 37.3.b ET; fallecimiento, art. 37.3.b bis ET (RDL 42/2026, BOE-A-2026-24700) */
+const MOT=[['enf','Enfermedad u hospitalización de familiar','5 días (Estatuto, art. 37.3.b)'],['fal','Fallecimiento de familiar','Pareja, padres o hijos: 10 días laborables. Hasta 2.º grado: 3, o 5 con desplazamiento (Estatuto, art. 37.3, desde el 26/11/2026)'],
+  ['med','Médico especialista','Hasta 3 horas (art. 60.k)'],['hij','Acompañar a un hijo al médico','Menor de 12 años, 2 al año (art. 60.n)'],
+  ['asp','Asuntos propios','1 día al año (art. 59)'],['mud','Traslado de domicilio','2 días (art. 60.d)'],
+  ['deb','Juicio o deber inexcusable','El tiempo indispensable (art. 60.e)'],['exa','Examen oficial','El necesario (art. 60.f)'],
+  ['bfa','Boda de un familiar','1 día; 3 si es a más de 150 km (art. 60.g)'],['bau','Bautizo o comunión','Hijo o nieto, 1 día (art. 60.h)'],
+  ['boda','Mi boda','18 días (art. 60.a)'],['nac','Nacimiento o adopción','Art. 60.b y c'],
+  ['pre','Prenatales o trámites de adopción','El tiempo indispensable (art. 60.l)'],['lac','Lactancia','1 h al día o 23 días seguidos (art. 60.m)'],
+  ['sin','Horas sindicales','Representantes (art. 82)'],['otr','Otro motivo','Explícalo en la nota']];
+const MOT0={'A.P.':'asp','Nac':'nac','Boda':'boda'};
+const motDe=x=>x.tipo==='P'?(MOT0[x.c]||x.m||''):'';
+const nomMot=k=>(MOT.find(a=>a[0]===k)||[,''])[1];
+const nomAus=x=>{if(x.c==='Perm'&&x.m)return'Permiso retribuido: '+nomMot(x.m);const a=AUS.find(k=>k[0]===x.c);return a?a[2]:(nombreTipo[x.tipo]||x.tipo)+' ('+x.c+')';};
 const descDia=(p,i)=>{const x=info(p,i);return x.tipo==='T'?(x.c==='·'?'Turno propio':'Turno '+x.c)+' · '+horTxt(x.hor)+(x.horas!==null?' ('+String(x.horas).replace('.',',')+' h)':''):(x.c?nomAus(x):'Libre');};
 
 const txtDia=(i,raw)=>{const r=info(pack,i,raw);return r.tipo==='T'?(r.c==='·'?'Turno propio':'Turno '+r.c)+' · '+horTxt(r.hor):(r.c?nomAus(r):'Libre');};
@@ -398,14 +412,16 @@ const rangos=arr=>{const a=[...arr].sort((p,q)=>p-q),o=[];a.forEach(i=>{const l=
 const rg=(y,[a,b])=>a===b?corto(y,a):corto(y,a)+' → '+corto(y,b);
 
 /* ---------- cómputo de jornada ----------
-   Vacaciones y baja: 5,23 h por día natural (lo que aplica la empresa en sus totales de vacaciones).
+   Vacaciones: 5,23 h por día natural (162/31; art. 56.7.c Ilunion y 52.7.c estatal; cuadra con los totales de la empresa).
+   Baja y matrimonio propio: 5,335 h por día natural (1782/334; art. 56.7.b y 52.7.b).
    Permiso retribuido: como si se hubiera trabajado, las horas del turno que tocaba ese día.
    Permiso no retribuido: 0 h; las del turno quedan por recuperar. */
-const HDIA=5.23;
+const HDIA=5.23,HBAJA=5.335;
 function comp(i,raw){
   const x=info(pack,i,raw);
-  if(x.tipo==='T')return x.horas||0;if(x.tipo==='V'||x.tipo==='B')return HDIA;
+  if(x.tipo==='T')return x.horas||0;if(x.tipo==='V')return HDIA;if(x.tipo==='B')return HBAJA;
   if(!raw&&x.c===NR)return 0;
+  if(!raw&&motDe(x)==='boda')return HBAJA;
   if(x.tipo==='P')return raw?(x.horas||0):comp(i,true);
   return 0;
 }
@@ -413,7 +429,7 @@ function comp(i,raw){
 const debe=i=>{const x=info(pack,i);if(x.c!==NR)return 0;const o=(store.ed[pack.y]||{})[i]||{};return o.hd!=null?o.hd:(info(pack,i,true).tipo==='T'?comp(i,true):0);};
 /* horas que tocaban antes de cualquier cambio: las de la versión anterior si la empresa modificó ese día */
 function base(i){
-  if(prev&&prev.y===pack.y&&(prev.D[i]||'')!==(pack.D[i]||'')){const x=info(prev,i,true);return x.tipo==='T'?(x.horas||0):x.tipo==='V'||x.tipo==='B'?HDIA:0;}
+  if(prev&&prev.y===pack.y&&(prev.D[i]||'')!==(pack.D[i]||'')){const x=info(prev,i,true);return x.tipo==='T'?(x.horas||0):x.tipo==='V'?HDIA:x.tipo==='B'?HBAJA:0;}
   return comp(i,true);
 }
 /* horas que se hacen ese día por encima de lo que tocaba: ampliación, turno añadido o cambio de cuadrante */
@@ -423,6 +439,11 @@ function recup(){let d=0,h=0;const D=[],H=[],m=store.ed[pack.y]||{};Object.keys(
 function cajaRec(i){
   const w=sobra(i),rec=!!((store.ed[pack.y]||{})[i]||{}).rec;if(!w||(!rec&&!recup().q))return '';
   return '<div class="aj"><b style="font-size:14px">Haces '+nH(w)+' h más de las que te tocaban</b><label class="rec"><input type="checkbox" data-rec="'+i+'"'+(rec?' checked':'')+'> Son para recuperar un permiso no retribuido</label></div>';
+}
+function cajaPermisos(){
+  const G={},n=nDias(pack.y);for(let i=0;i<n;i++){const x=info(pack,i);if(x.tipo!=='P'||x.c===NR||!x.ed)continue;const k=motDe(x);(G[k]=G[k]||[]).push(i);}
+  const K=Object.keys(G);if(!K.length)return '';
+  return '<div class="card"><h2>Mis permisos retribuidos</h2>'+K.map(k=>'<div style="padding:8px 0;border-bottom:1px solid var(--linea)"><b>'+esc(nomMot(k)||'Sin motivo indicado')+'</b> · '+G[k].length+(G[k].length===1?' día':' días')+'<div>'+rangos(G[k]).map(b=>'<button type="button" class="ajl" style="margin-right:14px" data-yi="'+b[0]+'">'+rg(pack.y,b)+'</button>').join('')+'</div>'+[...new Set(G[k].map(i=>info(pack,i).n).filter(Boolean))].map(t=>'<p class="nota">'+esc(t)+'</p>').join('')+'</div>').join('')+'</div>';
 }
 function cajaRecup(){
   const R=recup();if(!R.d)return '';
@@ -579,7 +600,7 @@ function resumenMes(y,m){
     '<div><span>Turnos trabajados</span><b>'+nt+'</b></div>'+
     '<div><span>'+(A.d.length?'Horas según tus turnos':'Horas trabajadas')+'</span><b>'+h(tr)+' h</b></div>'+
     (A.mas?'<div><span>Horas de más apuntadas</span><b class="ok">+'+ajMin(A.mas)+'</b></div>':'')+(A.men?'<div><span>Horas de menos apuntadas</span><b class="mal">−'+ajMin(A.men)+'</b></div>':'')+
-    fCr('V','Vacaciones','5,23 h por día natural')+fCr('B','Baja','5,23 h por día natural')+fCr('P','Permiso retribuido','cuenta como el turno que te tocaba')+
+    fCr('V','Vacaciones','5,23 h por día natural')+fCr('B','Baja','5,335 h por día natural')+fCr('P','Permiso retribuido','cuenta como el turno que te tocaba')+
     (nNR?'<div><span>Permiso no retribuido ('+nNR+(nNR===1?' día':' días')+')<br><small class="nota">no computa: '+nH(hNR)+' h por recuperar</small></span><b>0 h</b></div>':'')+(hRec?'<div><span>Hechas para recuperar permiso</span><b style="white-space:nowrap">'+nH(hRec)+' h</b></div>':'')+
     (A.d.length||nCr||nNR?'<div><span><b>Total del mes</b></span><b style="white-space:nowrap">'+nH((tr+A.mas-A.men)/60+hCr)+' h</b></div>':'')+
     '<div><span>Horas nocturnas (22:00–06:00)</span><b>'+h(noc)+' h</b></div>'+
@@ -600,8 +621,8 @@ function vMes(){
   }
   let barra='';
   if(edit){
-    const chips=[['-','Libre'],['V','Vacaciones']].concat(AUS.map(a=>[a[0],a[2]])).concat(paleta().map(c=>[c,c+(legG(pack,c)&&legG(pack,c)[1]?' · '+horTxt(legG(pack,c)[1].split('+')[0]):'')]));
-    barra='<div class="card"><h2>Marcar días</h2><p class="nota">Elige un turno y toca los días en los que lo trabajas. Para poner solo el puesto, escríbelo abajo sin elegir turno y toca los días: se guarda sola (tócalo otra vez para quitarla). Para editar un día suelto, deja vacío el lugar y no elijas turno.</p><div class="chips">'+chips.map(([c,t])=>'<button class="chp" data-brush="'+esc(c)+'" aria-pressed="'+(brush===c)+'">'+esc(t)+'</button>').join('')+'<button class="chp" data-nuevo="1" aria-pressed="'+nuevoT+'">＋ Turno propio</button><button class="chp" data-gest="1" aria-pressed="'+gesT+'">⚙ Mis turnos y horarios</button><button class="chp" data-rot="1" aria-pressed="'+rotT+'">🔁 Generar rotación</button></div>'+(gesT?panelTurnos():'')+(rotT?panelRot():'')+
+    const chips=[['-','Libre'],['V','Vacaciones']].concat(AUS.filter(a=>!MOT0[a[0]]).map(a=>[a[0],a[2]])).concat(paleta().map(c=>[c,c+(legG(pack,c)&&legG(pack,c)[1]?' · '+horTxt(legG(pack,c)[1].split('+')[0]):'')]));
+    barra='<div class="card"><h2>Marcar días</h2><p class="nota">Elige un turno y toca los días en los que lo trabajas. Para poner solo el puesto, escríbelo abajo sin elegir turno y toca los días: se guarda sola (tócalo otra vez para quitarla). Para editar un día suelto, deja vacío el lugar y no elijas turno.</p><div class="chips">'+chips.map(([c,t])=>'<button class="chp" data-brush="'+esc(c)+'" aria-pressed="'+(brush===c)+'">'+esc(t)+'</button>').join('')+'<button class="chp" data-nuevo="1" aria-pressed="'+nuevoT+'">＋ Turno propio</button><button class="chp" data-gest="1" aria-pressed="'+gesT+'">⚙ Mis turnos y horarios</button><button class="chp" data-rot="1" aria-pressed="'+rotT+'">🔁 Generar rotación</button></div>'+(brush==='Perm'?'<label for="brm">Motivo del permiso</label><select id="brm"><option value="">Sin indicar</option>'+MOT.map(a=>'<option value="'+a[0]+'"'+(brushMot===a[0]?' selected':'')+'>'+esc(a[1])+'</option>').join('')+'</select>':'')+(gesT?panelTurnos():'')+(rotT?panelRot():'')+
       '<label for="brl">Puesto de trabajo para lo que marques (opcional)</label><input type="text" id="brl" data-lug="1" autocomplete="off" placeholder="Escribe el código o el puesto" value="'+esc(brushLug)+'">'+
       (nuevoT?'<div class="det" style="margin-top:10px"><b>Nuevo turno propio</b><div class="fila2"><div><label for="nt-c">Nombre / código</label><input type="text" id="nt-c" maxlength="6" placeholder="M1"></div><div><label for="nt-e">Entra</label><input type="time" id="nt-e" value="07:00"></div><div><label for="nt-s">Sale</label><input type="time" id="nt-s" value="15:00"></div></div><label for="nt-l">Puesto habitual (opcional)</label><input type="text" id="nt-l" data-lug="1" autocomplete="off"><p style="margin-top:8px"><button class="btn pri" data-gt="1">Guardar turno</button></p></div>':'')+
       '</div><datalist id="dl-lug">'+lugares().map(l=>'<option value="'+esc(l)+'">').join('')+'</datalist>';
@@ -648,12 +669,13 @@ function setEd(i,v){
   const y=pack.y;store.ed[y]=store.ed[y]||{};const o=Object.assign({},store.ed[y][i]||{},v);
   Object.keys(o).forEach(k=>{if(o[k]===''||o[k]===undefined||o[k]===null)delete o[k];});
   if(o.c!==undefined&&o.c===(pack.D[i]||'')&&!o.l&&!o.h&&!o.n)delete o.c;
+  if(o.c!=='Perm')delete o.m;
   if(o.c===NR){if(o.hd==null&&info(pack,i,true).tipo==='T')o.hd=comp(i,true);}else delete o.hd;
   if(Object.keys(o).length)store.ed[y][i]=o;else delete store.ed[y][i];
   if(o.rec&&!sobra(i)){delete o.rec;if(!Object.keys(o).length)delete store.ed[y][i];}
   guardar();
 }
-let panel='',masT=false,antes=null;
+let panel='',masT=false,antes=null,motV=false,brushMot='';
 const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const franja=h=>{const sg=segs(h);if(!sg.length)return'cs';if(esNoche(h))return'cn';return sg[0][0]%DIA<720?'cm':'ct';};
 /* los turnos de cada uno salen de su cuadrante: primero los que más hace */
@@ -664,9 +686,10 @@ function hojaDia(i){
   if(!antes||antes.i!==i||antes.y!==y){antes={i,y,v:JSON.stringify(o)};panel=aj(i)?'aj':'';masT=false;}
   const cerr=t=>'<div class="sheet-bg"><div class="sheet" role="dialog" aria-label="Detalle del día"><div class="sh-asa"></div><div class="sh-t">'+DIAS[w]+' '+d.getUTCDate()+' de '+MES[d.getUTCMonth()].toLowerCase()+'</div>'+t+'</div></div>';
   if(hojaEd)return cerr(detalleDia(i)+editorDia(i)+'<div class="sh-pie"><button class="btn" data-shx="1">Cerrar</button></div>');
+  if(motV)return cerr('<div class="sh-s"><b>¿Qué permiso es?</b><br><span class="nota">Se guarda en tu móvil con el día. Los días son los del convenio de Ilunion, salvo que ponga otra cosa.</span></div><div class="mot">'+MOT.map(([k,n,t])=>'<button type="button" data-mot="'+k+'" aria-pressed="'+(motDe(x)===k)+'"><b>'+esc(n)+'</b><small>'+esc(t)+'</small></button>').join('')+'</div><div class="sh-pie"><button class="btn" data-mot="">Sin indicar motivo</button></div>');
   const v=aj(i),pt=x.tipo==='T',fallos=(pack.F||[]).some(f=>(f[4]||[]).includes(i))||(prev&&prev.y===y&&(prev.D[i]||'')!==(pack.D[i]||''));
   const cambiado=o.c!==undefined||!!o.h;
-  let h='<div class="sh-s"><b>'+esc(descDia(pack,i))+'</b>'+(fe.has(i)?' · festivo':'')+(x.c===NR?'<br>No computa. '+(debe(i)?'Quedan <b>'+nH(debe(i))+' h por recuperar</b>':'Ese día no te tocaba turno'):'VBP'.includes(x.tipo)?'<br>Computa <b>'+nH(comp(i))+' h</b>'+(x.tipo==='P'?(comp(i)?', como el turno que te tocaba':': ese día no te tocaba turno'):''):'')+(x.l&&pt?'<br>📍 '+esc(x.l):'')+(cambiado&&!propio()?'<br><span class="nota">En el cuadrante de la empresa: '+esc(txtDia(i,true))+'</span>':'')+'</div>'+(fallos?detalleDia(i):'');
+  let h='<div class="sh-s"><b>'+esc(descDia(pack,i))+'</b>'+(fe.has(i)?' · festivo':'')+(x.c===NR?'<br>No computa. '+(debe(i)?'Quedan <b>'+nH(debe(i))+' h por recuperar</b>':'Ese día no te tocaba turno'):'VBP'.includes(x.tipo)?'<br>Computa <b>'+nH(comp(i))+' h</b>'+(motDe(x)==='boda'?' por día natural':x.tipo==='P'?(comp(i)?', como el turno que te tocaba':': ese día no te tocaba turno'):''):'')+(x.l&&pt?'<br>📍 '+esc(x.l):'')+(cambiado&&!propio()?'<br><span class="nota">En el cuadrante de la empresa: '+esc(txtDia(i,true))+'</span>':'')+'</div>'+(fallos?detalleDia(i):'');
   // apuntar
   const pb=(k,t,sub,dis)=>'<button type="button" class="gr" data-pan="'+k+'" aria-expanded="'+(panel===k)+'"'+(dis?' disabled':'')+'>'+t+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
   h+='<div class="sh-h">Apuntar en este día</div>';
@@ -685,7 +708,7 @@ function hojaDia(i){
     (ver.length<T.length||masT&&T.length>MAX+2?'<button type="button" class="gr" data-mast="1" style="grid-column:1/-1;min-height:44px">'+(masT?'Ver menos turnos':'Ver mis otros '+(T.length-ver.length)+' turnos')+'</button>':'')+'</div>';
   if(panel==='otro'){const q=(o.h||(pt&&x.hor?x.hor.split('+')[0]:'')).split('-');h+='<div class="aj"><div class="fila2"><div><label for="sh-e" style="margin-top:0">Entra</label><input type="time" id="sh-e" value="'+esc(q[0]||'')+'"></div><div><label for="sh-s" style="margin-top:0">Sale</label><input type="time" id="sh-s" value="'+esc(q[1]||'')+'"></div></div><p style="margin-top:8px"><button class="btn pri" data-sho="1">Guardar horario</button></p><div id="sh-om"></div></div>';}
   // ausencias
-  h+='<div class="sh-h">Vacaciones, permiso o baja</div><div class="bt2">'+bt(codVac(),'cv','Vacaciones','',x.tipo==='V')+AUS.map(([c,t,n])=>bt(c,t==='B'?'cb':c===NR?'cs':'cp',n,'',x.c===c||(t==='B'&&x.tipo==='B'))).join('')+'</div>';
+  h+='<div class="sh-h">Vacaciones, permiso o baja</div><div class="bt2">'+bt(codVac(),'cv','Vacaciones','',x.tipo==='V')+AUS.filter(a=>!MOT0[a[0]]).map(([c,t,n])=>bt(c,t==='B'?'cb':c===NR?'cs':'cp',n,c==='Perm'?nomMot(motDe(x)):'',x.c===c||(t==='B'&&x.tipo==='B')||(c==='Perm'&&!!MOT0[x.c]))).join('')+'</div>';
   if(cambiado&&!propio())h+='<p style="margin-top:12px"><button class="btn" data-pc="" style="width:100%">Volver a lo que dice el cuadrante</button></p>';
   h+='<p style="margin-top:12px;display:flex;flex-wrap:wrap;gap:4px 18px"><button class="ajl" data-shm="1">Marcar varios días</button><button class="ajl" data-she="1">Festivo local y más opciones</button></p>';
   const dif=JSON.stringify(o)!==antes.v;
@@ -750,9 +773,9 @@ function vRevisar(){
   if(eds.length&&!propio())h+='<div class="card"><h2>Mis marcas frente al cuadrante oficial ('+eds.length+')</h2><p class="nota" style="margin-bottom:6px">Días que has marcado distinto del cuadrante de la empresa (por ejemplo, un cambio acordado). Si el oficial se actualiza, tus marcas se mantienen.</p><div class="lista">'+eds.map(i=>'<div><span><b>'+fmt(y,i)+'</b></span><span style="text-align:right">oficial: '+esc(txtDia(i,true))+' → <b>'+esc(txtDia(i))+'</b></span></div>').join('')+'</div></div>';
   // horas
   const rg4=pack.rg||[144,176,134,162];
-  h+=cajaRecup()+anioAj();
+  h+=cajaPermisos()+cajaRecup()+anioAj();
   const HM=hmMes(),DF=MES.map((_,m)=>difMes(m)),hayD=DF.some(v=>v),sD=DF.reduce((a,b)=>a+b,0);
-  h+='<div class="card"><h2>Horas por mes</h2><table class="h"><tr><th>Mes</th><th>'+(hayD?'Cuadrante':'Horas')+'</th>'+(hayD?'<th>Con lo tuyo</th>':'')+'<th>Horquilla</th></tr>'+HM.map((v,m)=>{const mn=m===1?rg4[2]:rg4[0],mx=m===1?rg4[3]:rg4[1],mal=q=>!pack.red&&q>0&&(q<mn||q>mx),t=v+DF[m];return '<tr><td>'+MES[m]+'</td><td class="'+(mal(v)?'bad':'')+'">'+nH(v)+'</td>'+(hayD?'<td class="'+(mal(t)?'bad':'')+'">'+(DF[m]?'<b>'+nH(t)+'</b>':nH(t))+'</td>':'')+'<td>'+mn+'–'+mx+'</td></tr>';}).join('')+'</table><p class="nota" style="margin-top:6px">Total del año: <b>'+nH(totalH())+'</b> h'+(hayD?' · con lo tuyo: <b>'+nH(totalH()+sD)+'</b> h':'')+(propio()||!pack.Tw?'':' (trabajo efectivo: '+nH(pack.Tw)+' h; jornada anual 1.782 h)')+'. Incluye vacaciones y bajas a 5,23 h por día.</p></div>';
+  h+='<div class="card"><h2>Horas por mes</h2><table class="h"><tr><th>Mes</th><th>'+(hayD?'Cuadrante':'Horas')+'</th>'+(hayD?'<th>Con lo tuyo</th>':'')+'<th>Horquilla</th></tr>'+HM.map((v,m)=>{const mn=m===1?rg4[2]:rg4[0],mx=m===1?rg4[3]:rg4[1],mal=q=>!pack.red&&q>0&&(q<mn||q>mx),t=v+DF[m];return '<tr><td>'+MES[m]+'</td><td class="'+(mal(v)?'bad':'')+'">'+nH(v)+'</td>'+(hayD?'<td class="'+(mal(t)?'bad':'')+'">'+(DF[m]?'<b>'+nH(t)+'</b>':nH(t))+'</td>':'')+'<td>'+mn+'–'+mx+'</td></tr>';}).join('')+'</table><p class="nota" style="margin-top:6px">Total del año: <b>'+nH(totalH())+'</b> h'+(hayD?' · con lo tuyo: <b>'+nH(totalH()+sD)+'</b> h':'')+(propio()||!pack.Tw?'':' (trabajo efectivo: '+nH(pack.Tw)+' h; jornada anual 1.782 h)')+'. Incluye vacaciones a 5,23 h por día y bajas a 5,335.</p></div>';
   return h;
 }
 function comparar(){
@@ -815,7 +838,7 @@ function sindical(){
     '<p class="afi-pie">Solo entrar a mirar no te compromete a nada. Puedes informarte, dejarlo a medias o darte de baja cuando quieras.</p></div>';
 }
 /* ---------- render ---------- */
-function render(){if(window.__bloq)return;if(hoja<0)antes=null;
+function render(){if(window.__bloq)return;if(hoja<0){antes=null;motV=false;}
   cab();
   const t=$('tabs');
   if(!pack){t.classList.add('oculto');$('app').innerHTML=vBienvenida(window.__msg)+sindical();return;}
@@ -871,10 +894,12 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-shx]')||e.target.classList.contains('sheet-bg')){hoja=-1;hojaEd=false;render();return;}
   const pn=e.target.closest('[data-pan]');if(pn&&hoja>=0){panel=panel===pn.dataset.pan?'':pn.dataset.pan;pintaHoja();const f={nota:'sh-n',puesto:'sh-l'}[panel];if(f&&$(f))$(f).focus();return;}
   if(e.target.closest('[data-mast]')){masT=!masT;pintaHoja();return;}
+  const mo=e.target.closest('[data-mot]');if(mo&&hoja>=0){const k=mo.dataset.mot;if(!store.pal.Perm)store.pal.Perm=['P','',null];setEd(hoja,{c:'Perm',h:undefined,m:k||undefined});motV=false;if(k==='otr')panel='nota';pintaHoja();const q=document.querySelector('.sheet');if(q)q.scrollTop=0;if(k==='otr'&&$('sh-n'))$('sh-n').focus();return;}
   const pc=e.target.closest('[data-pc]');if(pc&&hoja>=0){
     let c=pc.dataset.pc;const of=(pack.D[hoja]||'').trim(),au=AUS.find(k=>k[0]===c);
     if(au&&!store.pal[c])store.pal[c]=[au[1],'',null];
     if(c==='V'&&!legG(pack,'V'))store.pal.V=['V','',null];
+    if(c==='Perm'){if(!MOT0[info(pack,hoja).c])setEd(hoja,{c:'Perm',h:undefined});motV=true;pintaHoja();const q=document.querySelector('.sheet');if(q)q.scrollTop=0;return;}
     if(c===of||(c==='-'&&!of))c='';
     setEd(hoja,{c:c||undefined,h:undefined});if(panel==='otro'||panel==='puesto')panel='';pintaHoja();return;}
   if(e.target.closest('[data-sho]')){const a=$('sh-e').value,b=$('sh-s').value;if(!a||!b||a===b){$('sh-om').innerHTML='<div class="aviso err">Pon la hora de entrada y la de salida.</div>';return;}
@@ -890,7 +915,7 @@ document.addEventListener('click',e=>{
   if(d){
     const i=+d.dataset.i;
     if(edit&&!brush&&brushLug){const o=(store.ed[pack.y]||{})[i]||{};setEd(i,{l:o.l===brushLug?'':brushLug});selDia=i;render();return;}
-    if(edit&&brush){const v={c:brush,l:brushLug},au=AUS.find(k=>k[0]===brush);if(au){v.l='';if(!store.pal[brush])store.pal[brush]=[au[1],'',null];}if(brush==='V'&&!legG(pack,'V'))store.pal.V=['V','',null];setEd(i,v);selDia=i;render();return;}
+    if(edit&&brush){const v={c:brush,l:brushLug},au=AUS.find(k=>k[0]===brush);if(au){v.l='';if(brush==='Perm')v.m=brushMot||undefined;if(!store.pal[brush])store.pal[brush]=[au[1],'',null];}if(brush==='V'&&!legG(pack,'V'))store.pal.V=['V','',null];setEd(i,v);selDia=i;render();return;}
     selDia=i;if(!edit)hoja=i;render();return;}
   if(e.target.closest('[data-gd]')){
     const i=selDia,c=$('ed-c').value,a=$('ed-e').value,b=$('ed-s').value;
@@ -921,7 +946,7 @@ document.addEventListener('click',e=>{
     a.download='cuadrante_'+pack.y+'_'+(pack.et==='definitivo'?'definitivo':'prevision')+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   }
 });
-document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.rec!==undefined){setEd(+e.target.dataset.rec,{rec:e.target.checked?1:undefined});pintaHoja();return;}if(e.target.id==='sh-n'&&hoja>=0){setEd(hoja,{n:e.target.value.trim()});return;}if(e.target.id==='pv')comparar();if(e.target.id==='fpdf'&&e.target.files[0])cargarPDF(e.target.files[0]);if(e.target.id==='bkf'&&e.target.files[0]){recuperarCopia(e.target.files[0]);e.target.value='';}});
+document.addEventListener('change',e=>{if(e.target.id==='brm'){brushMot=e.target.value;return;}if(e.target.dataset&&e.target.dataset.rec!==undefined){setEd(+e.target.dataset.rec,{rec:e.target.checked?1:undefined});pintaHoja();return;}if(e.target.id==='sh-n'&&hoja>=0){setEd(hoja,{n:e.target.value.trim()});return;}if(e.target.id==='pv')comparar();if(e.target.id==='fpdf'&&e.target.files[0])cargarPDF(e.target.files[0]);if(e.target.id==='bkf'&&e.target.files[0]){recuperarCopia(e.target.files[0]);e.target.value='';}});
 async function cargarPDF(f){
   const out=$('fmsg');
   try{
