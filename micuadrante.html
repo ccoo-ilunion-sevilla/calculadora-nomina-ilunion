@@ -131,6 +131,7 @@ table.h td.bad{background:#FFD9D9;font-weight:700}
 .chp[aria-pressed="true"]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
 .dia .lg{font-size:8px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
 .dia.ed::before{content:'✎';position:absolute;bottom:1px;right:3px;font-size:9px;color:var(--azul)}
+.prev{margin-top:10px;background:#5B636D;border-radius:8px;padding:8px;overflow:auto;max-height:52vh}.prev canvas{display:block;width:100%;height:auto;background:#fff;margin-bottom:8px;cursor:zoom-in}.prev canvas:last-child{margin-bottom:0}.prev.zoom canvas{width:230%;cursor:zoom-out}
 /* contador del mes y del año */
 .ct0{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.ct0 h2{margin:0}
 .ct0 .gd{font-family:'Archivo Black',sans-serif;font-size:32px;line-height:1.1;white-space:nowrap}
@@ -148,7 +149,10 @@ table.h td.bad{background:#FFD9D9;font-weight:700}
 .dtl{margin-top:12px;border-top:1px solid var(--linea)}.dtl summary{padding:12px 0 6px;font-weight:700;font-size:14px;color:var(--azul);cursor:pointer}
 .mot{display:grid;gap:8px;margin-top:14px}.mot button{text-align:left;background:var(--papel);border:3px solid transparent;border-radius:10px;padding:10px 12px;min-height:54px;color:var(--tinta);font:500 14px/1.3 'Inter',sans-serif;cursor:pointer}
 .mot b{display:block;font-size:15.5px}.mot small{font-size:13px;color:var(--tinta-2)}.mot [aria-pressed=true]{border-color:#A3245C;background:#FBEAF2}
-.gu{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0 12px}.gu .btn{min-height:46px;flex:1 1 180px}.gu p{flex:1 1 170px}.sheet .gu{margin:14px 0 0}
+.gu{margin:8px 0 12px}
+.edi .chips{gap:7px;margin:10px 0 0}.edi .chp{min-height:42px;border-radius:10px;border:2px solid transparent;padding:7px 11px;background:var(--papel)}
+.edi .cm{background:#F2C230;color:#14161A}.edi .ct{background:var(--azul);color:#fff}.edi .cn{background:#3B3484;color:#fff}.edi .cs{background:#5B636D;color:#fff}.edi .cl{background:#FFE3CC;color:#8A3D22}.edi .cv{background:#007A39;color:#fff}.edi .cp{background:#A3245C;color:#fff}.edi .cb{background:#6B1B3F;color:#fff}
+.edi .chp[aria-pressed=true]{border-color:var(--tinta);box-shadow:inset 0 0 0 2px #fff}.edi .chp[aria-pressed=true]::before{content:'✓ '}
 /* selección de varios días */
 .msel{outline:3px solid var(--rojo)!important;outline-offset:-3px;background-image:linear-gradient(#CC000026,#CC000026)!important}
 .dia.msel::after{content:'✓'!important;position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:var(--rojo);color:#fff;font-size:11px;font-weight:800;line-height:16px;text-align:center}
@@ -248,7 +252,7 @@ let gOK=true,gMsg=false;
 const guardar=()=>{raiz.perfiles[raiz.act]=store;raiz.t=Date.now();const t=JSON.stringify(raiz);try{localStorage.setItem(KEY,t);gOK=localStorage.getItem(KEY)===t;}catch(e){gOK=false;}return gOK;};
 function cajaGuardar(){
   const n=pack?Object.keys((store.ed||{})[pack.y]||{}).length:0,d=raiz.t?new Date(raiz.t):null,h=d?(d.toDateString()===new Date().toDateString()?'hoy a las '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'el '+d.toLocaleDateString('es-ES')):'';
-  return '<div class="gu"><button type="button" class="btn" data-guardar="1">💾 Guardar cambios</button><p class="nota" role="status">'+
+  return '<div class="gu"><p class="nota" role="status">'+
     (!gOK?'<b class="mal">Este navegador no deja guardar.</b> Si cierras, perderás los cambios. Guarda una copia: <button type="button" class="ajl" data-bkg="1">Guardar mi copia</button>':
      gMsg?'<b class="ok">✔ Guardado '+h+'.</b> '+(n===1?'1 día con cambios tuyos':n+' días con cambios tuyos')+' en '+pack.y+'.':h?'Último guardado: '+h+'.':'Aún no has hecho cambios.')+'</p></div>';
 }
@@ -525,9 +529,9 @@ function cuentaTurnos(){
     botPDF(-1)+'<details class="dtl" id="dt-anio"'+(detAnio?' open':'')+'><summary>Ver turno por turno</summary><table class="h"><tr><th>Turno</th><th>Horario</th>'+(pas?'<th>Hechos</th><th>Quedan</th>':'')+'<th>Año</th></tr>'+C.map(c=>{const g=legG(pack,c);return '<tr><td><b>'+esc(nom(c))+'</b></td><td>'+esc(g&&g[1]?horTxt(g[1]):'—')+'</td>'+(pas?'<td>'+T[c][1]+'</td><td>'+(T[c][0]-T[c][1])+'</td>':'')+'<td><b>'+T[c][0]+'</b></td></tr>';}).join('')+'</table>'+
     '<p class="nota" style="margin-top:8px">Días libres: <b>'+k.L+'</b> · Vacaciones: <b>'+k.V+'</b>'+(k.B?' · Baja: <b>'+k.B+'</b>':'')+(k.P?' · Permisos: <b>'+k.P+'</b>':'')+'.</p><p class="nota" style="margin-top:4px">Turnos con 4 h o más entre las 22 y las 6: <b>'+n4+'</b>. Los fines de semana libres son sábado y domingo seguidos, sin contar vacaciones.</p></details></div>';
 }
-const cabAnio=()=>'<div class="bsel">'+botSel()+'</div>'+cajaGuardar()+(selM?'':cajaAnual(-1)+cuentaTurnos());
+const cabAnio=()=>botEdit()+panelEdit()+(edit?'':cajaGuardar()+cajaAnual(-1)+cuentaTurnos());
 let detMes=false,detAnio=false;
-document.addEventListener('toggle',e=>{if(e.target.id==='dt-mes')detMes=e.target.open;if(e.target.id==='dt-anio')detAnio=e.target.open;},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='dt-mes')detMes=e.target.open;if(e.target.id==='dt-ed')detEd=e.target.open;if(e.target.id==='dt-anio')detAnio=e.target.open;},true);
 
 /* ---------- horas de más y de menos ----------
    store.ed[año][día].x = minutos apuntados por el trabajador (positivos o negativos) sobre su turno.
@@ -665,17 +669,9 @@ function vMes(){
     const i=first+d-1,x=info(pack,i),w=fec(y,i).getUTCDay();
     g+='<div class="dia '+cls(i)+(fe.has(i)?' fes':'')+((w===0||w===6)?' fin':'')+(i===h?' hoyd':'')+(fl.has(i)?' fallo':'')+(cm.has(i)?' cambio':'')+(ped.has(i)?' ped':'')+(x.ed?' ed':'')+(i===selDia?' sel':'')+'" data-i="'+i+'"><div class="num">'+d+'</div>'+(x.tipo==='L'?'<div class="c lib">Libre</div>':'<div class="c'+((x.c||'').length>3?' lar':'')+'">'+esc(x.c||'')+(x.l?' <span class="ab">'+esc(abLug(x.l))+'</span>':'')+'</div>')+'<div class="h">'+(x.tipo==='T'&&x.hor?esc(x.hor.split('+')[0].replace('-','–')):(x.tipo==='T'&&x.horas!=null?String(x.horas).replace('.',',')+' h':(debe(i)?'−'+nH(debe(i))+' h':'VP'.includes(x.tipo)&&comp(i)?nH(comp(i))+' h':'')))+'</div>'+(aj(i)?'<div class="ajb '+(aj(i)>0?'mas':'men')+'">'+(aj(i)>0?'+':'−')+String(Math.round(Math.abs(aj(i))/0.6)/100).replace('.',',')+'</div>':'')+'</div>';
   }
-  let barra='';
-  if(edit){
-    const chips=[['-','Libre'],['V','Vacaciones']].concat(AUS.filter(a=>!MOT0[a[0]]).map(a=>[a[0],a[2]])).concat(paleta().map(c=>[c,c+(legG(pack,c)&&legG(pack,c)[1]?' · '+horTxt(legG(pack,c)[1].split('+')[0]):'')]));
-    barra='<div class="card"><h2>Marcar días</h2><p class="nota">Elige un turno y toca los días en los que lo trabajas. Para poner solo el puesto, escríbelo abajo sin elegir turno y toca los días: se guarda sola (tócalo otra vez para quitarla). Para editar un día suelto, deja vacío el lugar y no elijas turno.</p><div class="chips">'+chips.map(([c,t])=>'<button class="chp" data-brush="'+esc(c)+'" aria-pressed="'+(brush===c)+'">'+esc(t)+'</button>').join('')+'<button class="chp" data-nuevo="1" aria-pressed="'+nuevoT+'">＋ Turno propio</button><button class="chp" data-gest="1" aria-pressed="'+gesT+'">⚙ Mis turnos y horarios</button><button class="chp" data-rot="1" aria-pressed="'+rotT+'">🔁 Generar rotación</button></div>'+(brush==='Perm'?'<label for="brm">Motivo del permiso</label><select id="brm"><option value="">Sin indicar</option>'+MOT.map(a=>'<option value="'+a[0]+'"'+(brushMot===a[0]?' selected':'')+'>'+esc(a[1])+'</option>').join('')+'</select>':'')+(gesT?panelTurnos():'')+(rotT?panelRot():'')+
-      '<label for="brl">Puesto de trabajo para lo que marques (opcional)</label><input type="text" id="brl" data-lug="1" autocomplete="off" placeholder="Escribe el código o el puesto" value="'+esc(brushLug)+'">'+
-      (nuevoT?'<div class="det" style="margin-top:10px"><b>Nuevo turno propio</b><div class="fila2"><div><label for="nt-c">Nombre / código</label><input type="text" id="nt-c" maxlength="6" placeholder="M1"></div><div><label for="nt-e">Entra</label><input type="time" id="nt-e" value="07:00"></div><div><label for="nt-s">Sale</label><input type="time" id="nt-s" value="15:00"></div></div><label for="nt-l">Puesto habitual (opcional)</label><input type="text" id="nt-l" data-lug="1" autocomplete="off"><p style="margin-top:8px"><button class="btn pri" data-gt="1">Guardar turno</button></p></div>':'')+
-      '</div><datalist id="dl-lug">'+lugares().map(l=>'<option value="'+esc(l)+'">').join('')+'</datalist>';
-  }
-  const det=selDia>=0&&fec(y,selDia).getUTCMonth()===m?detalleDia(selDia)+(edit&&!brush?editorDia(selDia):''):'<div class="det nota">Toca un día para ver el detalle.</div>';
+  const det=selDia>=0&&fec(y,selDia).getUTCMonth()===m?detalleDia(selDia):'<div class="det nota">Toca un día para ver el detalle.</div>';
   return '<div class="mnav"><button data-m="-1" aria-label="Mes anterior">‹</button><b>'+MES[m]+' '+y+'</b><button data-m="1" aria-label="Mes siguiente">›</button></div>'+
-    '<div class="bsel">'+(edit?'':botSel())+(selM?'':'<button class="btn'+(edit?' pri':'')+'" data-edit="1">'+(edit?'✔ Terminar':'✎ Mis turnos y rotación')+'</button>')+'</div>'+barra+'<div class="grid">'+g+'</div>'+cajaGuardar()+
+    botEdit()+panelEdit()+'<div class="grid">'+g+'</div>'+cajaGuardar()+
     resumenMes(y,m)+mesAj(m)+'<p class="nota" style="margin-top:8px">Rojo: día con fallo · punto amarillo: cambió respecto a tu versión anterior · azul discontinuo: vacaciones que pediste · ✎: marca tuya · sombreado inferior: sáb/dom · número rojo: festivo.</p>'+det;
 }
 function panelTurnos(){
@@ -727,34 +723,59 @@ const franja=h=>{const sg=segs(h);if(!sg.length)return'cs';if(esNoche(h))return'
 /* los turnos de cada uno salen de su cuadrante: primero los que más hace */
 function turnosUso(){const n={};pack.D.forEach(c=>{if(c)n[c]=(n[c]||0)+1;});return paleta().map((c,k)=>[c,n[c]||0,k]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).map(x=>x[0]);}
 const codVac=()=>Object.keys(pack.L).find(c=>pack.L[c][0]==='V')||'V';
-/* ---------- varios días a la vez: se eligen en el mes o en el año y luego se les pone lo mismo a todos ---------- */
-let selM=false,selS=new Set(),multi='',multiN='',hecho=null;
+/* ---------- Editar días: uno o varios, en el mes o en el año ----------
+   Vale en los dos órdenes: elegir qué poner y tocar los días, o tocar los días y luego elegir. Todo se guarda al momento;
+   «Guardar» cierra la edición y «Deshacer» vuelve a como estaba al empezar. */
+let selS=new Set(),multi='',multiN='',ultM=null,ses=null,masE=false,detEd=false;
 const nD=n=>n+(n===1?' día':' días');
 const selOrd=()=>[...selS].sort((a,b)=>a-b);
-/* lo que ya se eligió antes de seleccionar: lo del día de partida, lo de un día marcado de la selección o lo último que se puso */
-let selRef=-1,ultM=null;
+function iniEdit(c,m){edit=true;brush=c||null;brushMot=m||'';brushLug='';nuevoT=gesT=rotT=false;edT=null;selS=new Set();multi='';multiN='';hoja=-1;ses={y:pack.y,ed:JSON.stringify(store.ed[pack.y]||{}),T:new Set()};}
+function finEdit(){edit=false;brush=null;brushLug='';selS=new Set();multi='';multiN='';ses=null;}
+function renderK(){const w=window.scrollY,a=document.querySelector('.anio'),x=a?a.scrollLeft:0;render();const b=document.querySelector('.anio');if(b)b.scrollLeft=x;window.scrollTo(0,w);}
 const nomPon=(c,m)=>{const au=AUS.find(k=>k[0]===c);return c===''?(propio()?'marcas quitadas':'como en el cuadrante'):c==='-'?'Libre':c===codVac()||c==='V'?'Vacaciones':c==='Perm'&&m?'Permiso retribuido, '+nomMot(m).toLowerCase():au?au[2]:'Turno '+c;};
+/* si ya se había elegido algo (en un día de la selección o lo último que se puso), se ofrece lo mismo */
 function yaElegido(){
-  const ed=store.ed[pack.y]||{},de=i=>ed[i]&&ed[i].c?{c:ed[i].c,m:ed[i].m}:null;
-  if(selRef>=0&&selS.has(selRef)&&de(selRef))return de(selRef);
-  const K=selOrd().map(de).filter(Boolean);if(K.length&&K.every(k=>k.c===K[0].c&&k.m===K[0].m))return K[0];
-  return K.length?null:ultM;
+  const ed=store.ed[pack.y]||{},K=selOrd().map(i=>ed[i]&&ed[i].c?{c:ed[i].c,m:ed[i].m}:null).filter(Boolean);
+  if(K.length)return K.every(k=>k.c===K[0].c&&k.m===K[0].m)?K[0]:null;return ultM;
 }
-function finSel(){selM=false;selS=new Set();selRef=-1;multi='';multiN='';}
-function botSel(){return '<button class="btn'+(selM?'':' pri')+'" data-sel="1">'+(selM?'Salir de la selección':'☑ Seleccionar varios días')+'</button>';}
+function poner(L,c,m,l){
+  const au=AUS.find(k=>k[0]===c),nota=multiN.trim();
+  if(au&&!store.pal[c])store.pal[c]=[au[1],'',null];if(c==='V'&&!legG(pack,'V'))store.pal.V=['V','',null];
+  L.forEach(i=>{const of=(pack.D[i]||'').trim(),q=c===of||(c==='-'&&!of)?'':c,v={c:q||undefined,h:undefined,m:m||undefined};if(nota)v.n=nota;if(l&&!au&&c!=='-'&&c!==codVac())v.l=l;setEd(i,v);if(ses)ses.T.add(i);});
+  if(c)ultM={c,m};multi='';multiN='';selS=new Set();
+}
+/* tramo sin rellenar entre los días tocados con la misma marca */
+function tramo(){
+  let L=selOrd();if(brush&&ses){const ed=store.ed[pack.y]||{};L=[...ses.T].filter(i=>ed[i]&&ed[i].c===brush).sort((a,b)=>a-b);}
+  return L.length>1&&L[L.length-1]-L[0]+1>L.length?[L[0],L[L.length-1]]:null;
+}
+const botEdit=()=>edit?'':'<div class="bsel"><button class="btn pri" data-edit="1">✎ Editar días</button></div>';
+function panelEdit(){
+  if(!edit)return '';
+  if(brush&&!rotT&&!gesT&&!nuevoT)return '<div class="bsel"><button class="btn" data-cambia="1">Cambiar qué poner</button></div>';
+  const T=turnosUso(),MAX=6,ver=masE||T.length<=MAX+2?T:T.slice(0,MAX),ch=(c,cl,t)=>'<button class="chp '+cl+'" data-brush="'+esc(c)+'" aria-pressed="'+(brush===c)+'">'+esc(t)+'</button>';
+  return '<div class="card edi"><h2>Editar días</h2><p class="nota">Elige qué poner y toca los días, uno o varios. También puedes tocar primero los días y elegir después.</p>'+
+    '<div class="chips">'+ch(codVac(),'cv','Vacaciones')+AUS.filter(a=>!MOT0[a[0]]).map(([c,t,n])=>ch(c,t==='B'?'cb':esNR(c)?'cs':'cp',n)).join('')+ch('-','cl','Libre')+'</div>'+
+    '<div class="chips">'+ver.map(c=>{const g=legG(pack,c),h=g&&g[1];return ch(c,franja(h),c+(h?' · '+horTxt(h.split('+')[0]):''));}).join('')+(ver.length<T.length||masE&&T.length>MAX+2?'<button class="chp" data-mase="1">'+(masE?'Menos turnos':'Más turnos ('+(T.length-ver.length)+')')+'</button>':'')+'</div>'+
+    '<details class="dtl" id="dt-ed"'+(detEd?' open':'')+'><summary>Turnos propios, horarios, puesto y rotación</summary><div class="chips"><button class="chp" data-nuevo="1" aria-pressed="'+nuevoT+'">＋ Turno propio</button><button class="chp" data-gest="1" aria-pressed="'+gesT+'">Mis turnos y horarios</button><button class="chp" data-rot="1" aria-pressed="'+rotT+'">Generar rotación</button></div>'+(gesT?panelTurnos():'')+(rotT?panelRot():'')+
+    (nuevoT?'<div class="det" style="margin-top:10px"><b>Nuevo turno propio</b><div class="fila2"><div><label for="nt-c">Nombre / código</label><input type="text" id="nt-c" maxlength="6" placeholder="M1"></div><div><label for="nt-e">Entra</label><input type="time" id="nt-e" value="07:00"></div><div><label for="nt-s">Sale</label><input type="time" id="nt-s" value="15:00"></div></div><label for="nt-l">Puesto habitual (opcional)</label><input type="text" id="nt-l" data-lug="1" autocomplete="off"><p style="margin-top:8px"><button class="btn pri" data-gt="1">Guardar turno</button></p></div>':'')+
+    '<label for="brl">Puesto para los días que toques (opcional)</label><input type="text" id="brl" data-lug="1" autocomplete="off" placeholder="Escribe el código o el puesto" value="'+esc(brushLug)+'"></details></div>';
+}
 function pintaSel(){
   document.querySelectorAll('.msel').forEach(e=>e.classList.remove('msel'));
-  const ver=selM&&(tab==='mes'||tab==='anio');
+  const ver=edit&&(tab==='mes'||tab==='anio');
   if(ver)document.querySelectorAll('.dia[data-i],.c2[data-yi],td[data-go]').forEach(e=>{if(selS.has(+(e.dataset.yi||e.dataset.i)))e.classList.add('msel');});
   let b=$('selbar');if(!b){b=document.createElement('div');b.id='selbar';document.body.appendChild(b);}
-  const ya=ver&&selS.size?yaElegido():null;
-  const L=selOrd(),hueco=L.length>1&&L[L.length-1]-L[0]+1>L.length;
-  b.innerHTML=ver?'<div class="in"><p aria-live="polite">'+(L.length?'<b>'+nD(L.length)+':</b> '+rangos(L).map(x=>rg(pack.y,x)).join(', ')+(ya?'':'<br><span class="nota">Falta decir qué son: vacaciones, permiso, baja, turno…</span>'):'Toca los días que quieras. Para un tramo seguido, toca <b>el primero y el último</b>.')+'</p>'+(ya?'<button class="btn pri" data-selya="1" style="width:100%;min-height:50px;margin-bottom:8px">Poner a todos y guardar:<br>'+esc(nomPon(ya.c,ya.m))+'</button>':'')+(L.length?'<div class="bs">'+(hueco?'<button class="btn" data-selr="1">Rellenar el tramo</button>':'<button class="btn" data-selq="1">Quitar todos</button>')+'<button class="btn'+(ya?'':' pri')+'" data-selp="1">'+(ya?'Elegir otra cosa':'Poner motivo y guardar')+'</button></div>':'')+'</div>':
-    hecho?'<div class="in"><p>'+(gOK?'<b class="ok">✔ Guardado.</b> ':'<b class="mal">Este navegador no deja guardar.</b> ')+'<b>'+esc(hecho.t)+'</b></p><div class="bs"><button class="btn" data-selu="1">Deshacer</button><button class="btn pri" data-selok="1">Aceptar</button></div></div>':'';
-  b.style.display=b.innerHTML?'':'none';document.body.classList.toggle('selon',!!b.innerHTML);
+  if(ver){
+    const L=selOrd(),n=ses?[...ses.T].length:0,ya=L.length?yaElegido():null,tr=tramo(),bt=(a,t,p)=>'<button class="btn'+(p?' pri':'')+'" '+a+'="1">'+t+'</button>';
+    b.innerHTML='<div class="in"><p aria-live="polite">'+(L.length?'<b>'+nD(L.length)+':</b> '+rangos(L).map(x=>rg(pack.y,x)).join(', '):brush?'Poniendo: <b>'+esc(nomPon(brush,brushMot))+'</b>. Toca los días.':brushLug?'Poniendo el puesto: <b>'+esc(brushLug)+'</b>. Toca los días.':'Elige qué poner y toca los días.')+(n&&!L.length?' <b class="ok">'+nD(n)+' con cambios.</b>':'')+(gOK?'':'<br><b class="mal">Este navegador no deja guardar.</b>')+'</p>'+
+      (ya?'<button class="btn pri" data-selya="1" style="width:100%;min-height:50px;margin-bottom:8px">Poner y guardar: '+esc(nomPon(ya.c,ya.m))+'</button>':'')+
+      '<div class="bs">'+(tr?bt('data-selr','Rellenar el tramo'):'')+(L.length?bt('data-selp',ya?'Otra cosa':'Elegir qué poner',!ya):(n?bt('data-selu','Deshacer'):'')+bt('data-selok','Guardar',1))+'</div></div>';
+  }else b.innerHTML='';
+  b.style.display=ver&&!multi?'':'none';document.body.classList.toggle('selon',ver);
 }
 function hojaMulti(){
-  const L=selOrd(),cab='<div class="sheet-bg"><div class="sheet" role="dialog" aria-label="Marcar varios días"><div class="sh-asa"></div><div class="sh-t">'+nD(L.length)+'</div><div class="sh-s">'+rangos(L).map(x=>rg(pack.y,x)).join(', ')+'<br><span class="nota">Al tocar una opción se guarda en todos los días.</span></div>';
+  const L=selOrd(),cab='<div class="sheet-bg"><div class="sheet" role="dialog" aria-label="Editar días"><div class="sh-asa"></div><div class="sh-t">'+(L.length?nD(L.length):'Permiso retribuido')+'</div>'+(L.length?'<div class="sh-s">'+rangos(L).map(x=>rg(pack.y,x)).join(', ')+'</div>':'');
   if(multi==='mot')return cab+'<div class="sh-h">¿Qué permiso es?</div><div class="mot">'+MOT.map(([k,n,t])=>'<button type="button" data-mp="Perm" data-mm="'+k+'"><b>'+esc(n)+'</b><small>'+esc(t)+'</small></button>').join('')+'</div><div class="sh-pie"><button class="btn" data-mvolver="1">Volver</button><button class="btn" data-mp="Perm" data-mm="">Sin indicar motivo</button></div></div></div>';
   const nomT={M:'Mañana',T:'Tarde',N:'Noche'},bt=(c,cl,t,sub)=>'<button type="button" class="'+cl+'" data-mp="'+esc(c)+'">'+esc(t)+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
   return cab+'<div class="sh-h">Vacaciones, permiso o baja</div><div class="bt2">'+bt(codVac(),'cv','Vacaciones','')+AUS.filter(a=>!MOT0[a[0]]).map(([c,t,n])=>bt(c,t==='B'?'cb':esNR(c)?'cs':'cp',n,c==='Perm'?'Eliges el motivo':'')).join('')+'</div>'+
@@ -763,30 +784,23 @@ function hojaMulti(){
     '<p style="margin-top:12px"><button class="btn" data-mp="" style="width:100%">'+(propio()?'Quitar lo marcado en estos días':'Volver a lo que dice el cuadrante')+'</button></p>'+
     '<div class="sh-pie"><button class="btn" data-mcerrar="1">Volver a los días</button></div></div></div>';
 }
-function ponMulti(c,m){
-  const y=pack.y,L=selOrd(),antesEd=JSON.stringify(store.ed[y]||{}),au=AUS.find(k=>k[0]===c),nota=multiN.trim();
-  if(au&&!store.pal[c])store.pal[c]=[au[1],'',null];if(c==='V'&&!legG(pack,'V'))store.pal.V=['V','',null];
-  L.forEach(i=>{const of=(pack.D[i]||'').trim(),q=c===of||(c==='-'&&!of)?'':c,v={c:q||undefined,h:undefined,m:m||undefined};if(nota)v.n=nota;setEd(i,v);});
-  hecho={y,ed:antesEd,t:nD(L.length)+': '+nomPon(c,m)};if(c)ultM={c,m};
-  finSel();render();
-}
 /* ---------- PDF para reclamar o revisar: se hace en el propio móvil, sin librerías ni conexión ---------- */
 const HEL=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
 const WIN={'€':128,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'−':150,'…':133};
 function pdfNuevo(){
-  const P=[];let c=null;const A=842,n2=v=>(Math.round(v*100)/100).toString();
+  const P=[],V=[];let c=null,v=null;const A=842,n2=v=>(Math.round(v*100)/100).toString();
   const limpia=t=>String(t).replace(/→/g,'a').replace(/[✎✓📍]/gu,'').replace(/\s+/g,' ').trim();
   const cod=t=>[...limpia(t)].map(ch=>{const k=WIN[ch]||ch.codePointAt(0);return k===40||k===41||k===92?'\\'+String.fromCharCode(k):k<256?String.fromCharCode(k):'?';}).join('');
   const an=(t,z,b)=>[...limpia(t)].reduce((a,ch)=>{const k=ch.normalize('NFD').charCodeAt(0)-32;return a+(HEL[k]||556);},0)*z/1000*(b?1.07:1);
   const col=h=>[1,3,5].map(i=>n2(parseInt(h.slice(i,i+2),16)/255)).join(' ');
-  const D={y:0,pag(){c=[];P.push(c);},an,
-    t(t,x,y,z,o){o=o||{};const w=o.a?an(t,z,o.b):0;c.push('BT /'+(o.b?'B':'F')+' '+z+' Tf '+col(o.c||'#14161A')+' rg '+n2(x-(o.a==='r'?w:o.a==='c'?w/2:0))+' '+n2(A-y)+' Td ('+cod(t)+') Tj ET');},
-    r(x,y,w,h,k){c.push(col(k)+' rg '+[x,A-y-h,w,h].map(n2).join(' ')+' re f');},
-    l(x,y,x2,k){c.push(col(k||'#D4D8DD')+' RG 0.6 w '+n2(x)+' '+n2(A-y)+' m '+n2(x2)+' '+n2(A-y)+' l S');},
-    img(x,y,w,h){c.push('q '+n2(w)+' 0 0 '+n2(h)+' '+n2(x)+' '+n2(A-y-h)+' cm /L Do Q');},
+  const D={y:0,pag(){c=[];v=[];P.push(c);V.push(v);},an,
+    t(t,x,y,z,o){o=o||{};const w=o.a?an(t,z,o.b):0;v.push(['t',limpia(t),x-(o.a==='r'?w:o.a==='c'?w/2:0),y,z,o.b,o.c||'#14161A',an(t,z,o.b)]);c.push('BT /'+(o.b?'B':'F')+' '+z+' Tf '+col(o.c||'#14161A')+' rg '+n2(x-(o.a==='r'?w:o.a==='c'?w/2:0))+' '+n2(A-y)+' Td ('+cod(t)+') Tj ET');},
+    r(x,y,w,h,k){v.push(['r',x,y,w,h,k]);c.push(col(k)+' rg '+[x,A-y-h,w,h].map(n2).join(' ')+' re f');},
+    l(x,y,x2,k){v.push(['l',x,y,x2,k||'#D4D8DD']);c.push(col(k||'#D4D8DD')+' RG 0.6 w '+n2(x)+' '+n2(A-y)+' m '+n2(x2)+' '+n2(A-y)+' l S');},
+    img(x,y,w,h){v.push(['i',x,y,w,h]);c.push('q '+n2(w)+' 0 0 '+n2(h)+' '+n2(x)+' '+n2(A-y-h)+' cm /L Do Q');},
     parte(t,w,z,b){const L=[];let a='';limpia(t).split(' ').forEach(q=>{const u=a?a+' '+q:q;if(a&&an(u,z,b)>w){L.push(a);a=q;}else a=u;});if(a||!L.length)L.push(a);return L;},
     fin(logo,pie){
-      P.forEach((q,i)=>{c=q;D.l(36,806,559);pie.forEach((t,k)=>D.t(t,36,817+k*9,7,{c:'#4A5058'}));D.t('Página '+(i+1)+' de '+P.length,559,826,7,{c:'#4A5058',a:'r'});});
+      P.forEach((q,i)=>{c=q;v=V[i];D.l(36,806,559);pie.forEach((t,k)=>D.t(t,36,817+k*9,7,{c:'#4A5058'}));D.t('Página '+(i+1)+' de '+P.length,559,826,7,{c:'#4A5058',a:'r'});});
       const O=[],nP=P.length;O[1]='<</Type/Catalog/Pages 2 0 R>>';O[2]='<</Type/Pages/Count '+nP+'/Kids['+P.map((_,i)=>(6+i*2)+' 0 R').join(' ')+']>>';
       O[3]='<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>';O[4]='<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>';
       O[5]=logo?'<</Type/XObject/Subtype/Image/Width '+logo.w+'/Height '+logo.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+logo.d.length+'>>\nstream\n'+logo.d+'\nendstream':'<<>>';
@@ -794,7 +808,7 @@ function pdfNuevo(){
       let o='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const X=[];for(let i=1;i<O.length;i++){X[i]=o.length;o+=i+' 0 obj\n'+O[i]+'\nendobj\n';}
       const x=o.length;o+='xref\n0 '+O.length+'\n0000000000 65535 f \n'+X.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<</Size '+O.length+'/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF';
       const u=new Uint8Array(o.length);for(let i=0;i<o.length;i++)u[i]=o.charCodeAt(i);return u;}};
-  return D;
+  D.V=V;return D;
 }
 function pdfLogo(){try{const m=document.querySelector('.logos img'),d=m&&m.src.match(/^data:image\/jpeg;base64,(.+)$/);return d?{d:atob(d[1]),w:m.naturalWidth,h:m.naturalHeight}:null;}catch(e){return null;}}
 /* mes >= 0: resumen del mes día a día; mes < 0: resumen del año */
@@ -839,18 +853,31 @@ function hazPDF(m,mot){
     if((pack.F||[]).length){tit('Fallos detectados en el cuadrante');pack.F.forEach(f=>{txt(f[1]+(f[3]?' ('+f[3]+')':''),{b:1});txt(f[2]);D.y+=3;});}
   }
   const u=D.fin(logo,['Registro personal del trabajador, hecho con «Mi cuadrante». Los turnos salen del cuadrante cargado; los cambios y las horas de más o de menos los anota el trabajador.','No sustituye al registro de jornada de la empresa. Contrasta siempre con el cuadrante oficial.']);
-  return new File([u],'micuadrante_'+(m<0?'':String(m+1).padStart(2,'0')+'_'+MES[m].toLowerCase()+'_')+y+(pack.mat?'_'+String(pack.mat).replace(/\W/g,''):'')+'.pdf',{type:'application/pdf'});
+  const F0=new File([u],'micuadrante_'+(m<0?'':String(m+1).padStart(2,'0')+'_'+MES[m].toLowerCase()+'_')+y+(pack.mat?'_'+String(pack.mat).replace(/\W/g,''):'')+'.pdf',{type:'application/pdf'});
+  F0.pags=D.V;return F0;
 }
 const puedeCompartir=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]}));}catch(e){return false;}};
 async function guardaArchivo(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true;}
 let pdfM=null,pdfMot=true;
-const botPDF=m=>'<p style="margin-top:12px"><button class="btn" data-pdf="'+m+'" style="width:100%;min-height:46px">📄 Crear PDF '+(m<0?'del año':'de '+MES[m].toLowerCase())+'</button></p>';
+const botPDF=m=>'<p style="margin-top:12px"><button class="btn" data-pdf="'+m+'" style="width:100%;min-height:46px">📄 Ver PDF '+(m<0?'del año':'de '+MES[m].toLowerCase())+'</button></p>';
+let pdfF=null,pdfZ=false;
 function hojaPDF(){
   const sh=puedeCompartir();
-  return '<div class="sheet-bg"><div class="sheet" role="dialog" aria-label="Crear PDF"><div class="sh-asa"></div><div class="sh-t">PDF '+(pdfM<0?'del año '+pack.y:'de '+MES[pdfM].toLowerCase()+' '+pack.y)+'</div><div class="sh-s">'+(pdfM<0?'Cómo vas, horas por mes, recuento de turnos, días cambiados y fallos detectados.':'Día a día: lo que decía el cuadrante, lo que has hecho, las horas de más o de menos y el resumen.')+'</div>'+
-    cajaGuardar()+'<label class="rec" style="border-top:0;margin-top:12px"><input type="checkbox" id="pdf-mot"'+(pdfMot?' checked':'')+'> Incluir el motivo de los permisos y mis notas</label><p class="nota">Déjalo marcado si es para que lo revise la sección. Quítalo si se lo vas a dar a la empresa y no quieres que lo vea. Los días de baja y de permiso salen siempre.</p><div id="pdf-msg"></div>'+
-    (sh?'<button type="button" class="bgr" data-pdfs="1" style="margin-top:14px">Enviar el PDF<small>WhatsApp, correo…</small></button>':'')+
-    '<button type="button" class="'+(sh?'btn':'bgr')+'" data-pdfd="1" style="width:100%;min-height:50px;margin-top:'+(sh?'0':'14px')+'">Guardar el PDF</button><p class="nota" style="margin-top:10px">Se crea en tu móvil. No se manda a nadie si tú no lo envías.</p><div class="sh-pie"><button class="btn" data-pdfx="1">Cerrar</button></div></div></div>';
+  return '<div class="sheet-bg"><div class="sheet" role="dialog" aria-label="Vista previa del PDF"><div class="sh-asa"></div><div class="sh-t">PDF '+(pdfM<0?'del año '+pack.y:'de '+MES[pdfM].toLowerCase()+' '+pack.y)+'</div>'+
+    '<label class="rec" style="border-top:0"><input type="checkbox" id="pdf-mot"'+(pdfMot?' checked':'')+'> Incluir el motivo de los permisos y mis notas</label><p class="nota">Quítalo si se lo vas a dar a la empresa y no quieres que lo vea.</p>'+
+    '<div id="pdf-prev" class="prev" aria-label="Vista previa"></div><p class="nota">Toca la hoja para ampliarla. No se manda a nadie si tú no lo envías.</p>'+
+    '<div class="sh-pie" style="flex-wrap:wrap"><div id="pdf-msg" style="flex:1 1 100%"></div>'+(sh?'<button class="btn pri" data-pdfs="1">Enviar</button>':'')+'<button class="btn'+(sh?'':' pri')+'" data-pdfd="1">Guardar PDF</button><button class="btn" data-pdfx="1">Cerrar</button></div></div></div>';
+}
+function previaPDF(){
+  const b=$('pdf-prev');if(!b)return;b.innerHTML='';b.classList.toggle('zoom',pdfZ);
+  try{pdfF=hazPDF(pdfM,pdfMot);}catch(x){pdfF=null;b.innerHTML='<div class="aviso err">No se ha podido crear el PDF: '+esc(x.message)+'</div>';return;}
+  const K=2,lg=document.querySelector('.logos img');
+  pdfF.pags.forEach((p,n)=>{const c=document.createElement('canvas');c.width=595*K;c.height=842*K;c.setAttribute('role','img');c.setAttribute('aria-label','Página '+(n+1));const g=c.getContext('2d');g.scale(K,K);g.fillStyle='#fff';g.fillRect(0,0,595,842);
+    p.forEach(q=>{if(q[0]==='t'){g.fillStyle=q[6];g.font=(q[5]?'bold ':'')+q[4]+'px Arial,Helvetica,sans-serif';g.fillText(q[1],q[2],q[3]);}
+      else if(q[0]==='r'){g.fillStyle=q[5];g.fillRect(q[1],q[2],q[3],q[4]);}
+      else if(q[0]==='l'){g.strokeStyle=q[4];g.lineWidth=.6;g.beginPath();g.moveTo(q[1],q[2]);g.lineTo(q[3],q[2]);g.stroke();}
+      else if(lg)try{g.drawImage(lg,q[1],q[2],q[3],q[4]);}catch(e){}});
+    b.appendChild(c);});
 }
 function hojaDia(i){
   const y=pack.y,x=info(pack,i),d=fec(y,i),w=d.getUTCDay(),fe=fesSet(y),o=(store.ed[y]||{})[i]||{};
@@ -881,7 +908,7 @@ function hojaDia(i){
   // ausencias
   h+='<div class="sh-h">Vacaciones, permiso o baja</div><div class="bt2">'+bt(codVac(),'cv','Vacaciones','',x.tipo==='V')+AUS.filter(a=>!MOT0[a[0]]).map(([c,t,n])=>bt(c,t==='B'?'cb':esNR(c)?'cs':'cp',n,c==='Perm'?nomMot(motDe(x)):c===AP?'No computa · 1 al año':'',x.c===c||(t==='B'&&x.tipo==='B')||(c==='Perm'&&!!MOT0[x.c]))).join('')+'</div>';
   if(cambiado&&!propio())h+='<p style="margin-top:12px"><button class="btn" data-pc="" style="width:100%">Volver a lo que dice el cuadrante</button></p>';
-  h+='<p style="margin-top:12px;display:flex;flex-wrap:wrap;gap:4px 18px"><button class="ajl" data-shm="1">Seleccionar varios días</button><button class="ajl" data-she="1">Festivo local y más opciones</button></p>';
+  h+='<p style="margin-top:12px;display:flex;flex-wrap:wrap;gap:4px 18px"><button class="ajl" data-shm="1">'+(o.c!==undefined?'Poner lo mismo en más días':'Editar varios días')+'</button><button class="ajl" data-she="1">Festivo local y más opciones</button></p>';
   const dif=JSON.stringify(o)!==antes.v;
   return cerr(h+'<div class="sh-pie">'+(dif?'<button class="btn" data-shu="1">Deshacer</button>':'')+'<button class="btn pri" data-shx="1">'+(dif?'Guardar':'Cerrar')+'</button></div>');
 }
@@ -1019,32 +1046,38 @@ function render(){if(window.__bloq)return;if(hoja<0){antes=null;motV=false;}
   if(tab==='rev')comparar();
 }
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-guardar]')){if($('pdf-mot'))pdfMot=$('pdf-mot').checked;guardar();gMsg=true;const w=window.scrollY;pintaHoja();window.scrollTo(0,w);return;}
-  if(!e.target.closest('[data-shx],[data-selok]'))gMsg=false;
-  const pf0=e.target.closest('[data-pdf]');if(pf0){pdfM=+pf0.dataset.pdf;render();return;}
+  if(!e.target.closest('[data-shx],[data-selok],[data-selya]'))gMsg=false;
+  const pf0=e.target.closest('[data-pdf]');if(pf0){pdfM=+pf0.dataset.pdf;pdfZ=false;renderK();previaPDF();return;}
   if(pdfM!==null){
     const env=e.target.closest('[data-pdfs]'),gua=e.target.closest('[data-pdfd]');
     if(env||gua){const ms=(t,k)=>{const q=$('pdf-msg');if(q)q.innerHTML='<div class="aviso '+k+'">'+esc(t)+'</div>';};
-      let f;try{pdfMot=$('pdf-mot').checked;f=hazPDF(pdfM,pdfMot);}catch(x){ms('No se ha podido crear el PDF: '+x.message,'err');return;}
-      if(env)navigator.share({files:[f],title:f.name}).then(()=>ms('Listo.','okk')).catch(x=>{if(x&&x.name!=='AbortError')ms('No se ha podido enviar. Prueba con «Guardar el PDF».','err');});
+      const f=pdfF;if(!f)return;
+      if(env)navigator.share({files:[f],title:f.name}).then(()=>ms('Listo.','okk')).catch(x=>{if(x&&x.name!=='AbortError')ms('No se ha podido enviar. Prueba con «Guardar PDF».','err');});
       else guardaArchivo(f).then(ok=>ok&&ms('PDF creado: '+f.name,'okk')).catch(()=>ms('No se ha podido guardar el PDF.','err'));
       return;}
-    if(e.target.closest('[data-pdfx]')||e.target.classList.contains('sheet-bg')){pdfM=null;render();return;}
+    if(e.target.closest('[data-pdfx]')||e.target.classList.contains('sheet-bg')){pdfM=null;pdfF=null;renderK();return;}
+    if(e.target.closest('#pdf-prev canvas')){pdfZ=!pdfZ;$('pdf-prev').classList.toggle('zoom',pdfZ);return;}
     if(e.target.closest('.sheet'))return;
   }
-  if(e.target.closest('[data-sel]')){const on=!selM;finSel();hecho=null;if(on){selM=true;edit=false;brush=null;hoja=-1;}render();return;}
-  if(selM&&!multi){const c=e.target.closest('.dia[data-i],.c2[data-yi],td[data-go]');if(c){const i=+(c.dataset.yi||c.dataset.i);if(selS.has(i))selS.delete(i);else selS.add(i);pintaSel();return;}}
-  if(e.target.closest('[data-selr]')){const L=selOrd();for(let i=L[0];i<=L[L.length-1];i++)selS.add(i);pintaSel();return;}
-  if(e.target.closest('[data-selq]')){selS=new Set();pintaSel();return;}
-  if(e.target.closest('[data-selya]')){const k=yaElegido();if(k){multiN='';ponMulti(k.c,k.m);}return;}
-  if(e.target.closest('[data-selp]')){multi='que';render();return;}
-  if(e.target.closest('[data-selok]')){hecho=null;guardar();gMsg=true;render();return;}
-  if(e.target.closest('[data-selu]')&&hecho){store.ed[hecho.y]=JSON.parse(hecho.ed);guardar();hecho=null;render();return;}
+  if(edit&&!multi&&pdfM===null&&hoja<0){const q=e.target.closest('.dia[data-i],.c2[data-yi],td[data-go]');if(q){
+    const i=+(q.dataset.yi||q.dataset.i),o=(store.ed[pack.y]||{})[i]||{};
+    if(!brush&&!brushLug){if(selS.has(i))selS.delete(i);else selS.add(i);pintaSel();return;}
+    if(!brush){setEd(i,{l:o.l===brushLug?'':brushLug});ses.T.add(i);}
+    else if(o.c===brush&&(brush!=='Perm'||(o.m||'')===brushMot)){setEd(i,{c:undefined,h:undefined,m:undefined});ses.T.add(i);}
+    else poner([i],brush,brushMot,brushLug);
+    renderK();return;}}
+  if(e.target.closest('[data-selr]')){const t=tramo();if(t){const L=[];for(let i=t[0];i<=t[1];i++)L.push(i);if(brush){poner(L,brush,brushMot,brushLug);renderK();}else{L.forEach(i=>selS.add(i));pintaSel();}}return;}
+  if(e.target.closest('[data-selya]')){const k=yaElegido();if(k){poner(selOrd(),k.c,k.m);finEdit();guardar();gMsg=true;renderK();}return;}
+  if(e.target.closest('[data-selp]')){multi='que';renderK();return;}
+  if(e.target.closest('[data-selok]')){finEdit();guardar();gMsg=true;renderK();return;}
+  if(e.target.closest('[data-selu]')&&ses){store.ed[ses.y]=JSON.parse(ses.ed);guardar();ses.T=new Set();renderK();return;}
+  if(e.target.closest('[data-cambia]')){brush=null;brushMot='';renderK();return;}
+  if(e.target.closest('[data-mase]')){masE=!masE;renderK();return;}
   if(multi){
     if($('mul-n'))multiN=$('mul-n').value;
-    if(e.target.closest('[data-mvolver]')){multi='que';render();return;}
-    if(e.target.closest('[data-mcerrar]')||e.target.classList.contains('sheet-bg')){multi='';render();return;}
-    const mp=e.target.closest('[data-mp]');if(mp){if(mp.dataset.mp==='Perm'&&mp.dataset.mm===undefined){multi='mot';render();return;}ponMulti(mp.dataset.mp,mp.dataset.mm);return;}
+    if(e.target.closest('[data-mvolver]')){multi=selS.size?'que':'';renderK();return;}
+    if(e.target.closest('[data-mcerrar]')||e.target.classList.contains('sheet-bg')){multi='';renderK();return;}
+    const mp=e.target.closest('[data-mp]');if(mp){if(mp.dataset.mp==='Perm'&&mp.dataset.mm===undefined){multi='mot';renderK();return;}if(selS.size)poner(selOrd(),mp.dataset.mp,mp.dataset.mm);else{brush='Perm';brushMot=mp.dataset.mm||'';multi='';}renderK();return;}
     if(e.target.closest('.sheet'))return;
   }
   const ab=e.target.closest('[data-aj]');if(ab){
@@ -1052,10 +1085,10 @@ document.addEventListener('click',e=>{
     setEd(i,{x:v||undefined});const w=aj(i);if(w!==v)setEd(i,{x:w||undefined});
     pintaHoja();
     const f=document.querySelector('[data-aj="'+d+'"][data-ajd="'+i+'"]');if(f)f.focus({preventScroll:true});return;}
-  const tb=e.target.closest('[data-t]');if(tb&&tb.closest('#tabs')){tab=tb.dataset.t;hecho=null;if(tab!=='mes'&&tab!=='anio')finSel();else multi='';hoja=-1;hojaEd=false;render();window.scrollTo(0,0);return;}
+  const tb=e.target.closest('[data-t]');if(tb&&tb.closest('#tabs')){tab=tb.dataset.t;if(tab!=='mes'&&tab!=='anio')finEdit();else multi='';hoja=-1;hojaEd=false;render();window.scrollTo(0,0);return;}
   const mv=e.target.closest('[data-m]');if(mv){mes=(mes+ +mv.dataset.m+12)%12;selDia=-1;render();return;}
-  if(e.target.closest('[data-edit]')){edit=!edit;brush=null;nuevoT=false;gesT=false;rotT=false;edT=null;render();return;}
-  const bz=e.target.closest('[data-brush]');if(bz){brush=brush===bz.dataset.brush?null:bz.dataset.brush;render();return;}
+  if(e.target.closest('[data-edit]')){iniEdit();render();return;}
+  const bz=e.target.closest('[data-brush]');if(bz){const c=bz.dataset.brush;if(c==='Perm'&&(brush!=='Perm'||selS.size)){brush=null;multi='mot';}else if(selS.size){poner(selOrd(),c);}else brush=brush===c?null:c;renderK();return;}
   if(e.target.closest('[data-nuevo]')){nuevoT=!nuevoT;render();return;}
   if(e.target.closest('[data-gest]')){gesT=!gesT;edT=null;render();return;}
   if(e.target.closest('[data-rot]')){rotT=!rotT;render();return;}
@@ -1107,14 +1140,11 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-shu]')&&antes){const v=JSON.parse(antes.v),m=store.ed[pack.y]=store.ed[pack.y]||{};if(Object.keys(v).length)m[hoja]=v;else delete m[hoja];guardar();antes=null;pintaHoja();return;}
   if(e.target.closest('[data-shl]')){setEd(hoja,{l:($('sh-l').value||'').trim()});panel='';pintaHoja();return;}
   if(e.target.closest('[data-shq]')){setEd(hoja,{l:''});panel='';pintaHoja();return;}
-  if(e.target.closest('[data-she]')&&tab==='anio'){selDia=hoja;hojaEd=true;render();setTimeout(()=>{const x=document.getElementById('ed-c');if(x)x.scrollIntoView({block:'center'});},50);return;}
-  if(e.target.closest('[data-she]')){selDia=hoja;mes=fec(pack.y,hoja).getUTCMonth();edit=true;brush=null;brushLug='';hoja=-1;tab='mes';render();setTimeout(()=>{const x=document.querySelector('.det input,.det select');if(x)x.scrollIntoView({block:'center'});},50);return;}
-  if(e.target.closest('[data-shm]')){finSel();hecho=null;selM=true;selS.add(hoja);selRef=hoja;edit=false;brush=null;hoja=-1;render();return;}
+  if(e.target.closest('[data-she]')){selDia=hoja;hojaEd=true;render();setTimeout(()=>{const x=document.getElementById('ed-c');if(x)x.scrollIntoView({block:'center'});},50);return;}
+  if(e.target.closest('[data-shm]')){const o=(store.ed[pack.y]||{})[hoja]||{},i=hoja;iniEdit(o.c,o.m);if(!o.c)selS.add(i);else ses.T.add(i);if(tab!=='anio'){tab='mes';mes=fec(pack.y,i).getUTCMonth();}render();return;}
   const d=e.target.closest('.dia');
   if(d){
     const i=+d.dataset.i;
-    if(edit&&!brush&&brushLug){const o=(store.ed[pack.y]||{})[i]||{};setEd(i,{l:o.l===brushLug?'':brushLug});selDia=i;render();return;}
-    if(edit&&brush){const v={c:brush,l:brushLug},au=AUS.find(k=>k[0]===brush);if(au){v.l='';if(brush==='Perm')v.m=brushMot||undefined;if(!store.pal[brush])store.pal[brush]=[au[1],'',null];}if(brush==='V'&&!legG(pack,'V'))store.pal.V=['V','',null];setEd(i,v);selDia=i;render();return;}
     selDia=i;if(!edit)hoja=i;render();return;}
   if(e.target.closest('[data-gd]')){
     const i=selDia,c=$('ed-c').value,a=$('ed-e').value,b=$('ed-s').value;
@@ -1128,7 +1158,7 @@ document.addEventListener('click',e=>{
   const vc=e.target.closest('[data-vacio]');if(vc){
     const y=+vc.dataset.vacio,n=nDias(y);
     store.packs[y]={actual:{v:1,y,mat:'',n:'',c:'',et:'propio',f:new Date().toISOString().slice(0,10),L:{},D:Array(n).fill(''),F:[],Hm:Array(12).fill(0),Tt:0,Tw:0,vm:31,rg:[144,176,134,162],red:true,fe:[],tel:''}};
-    store.ultimo=y;guardar();cargarActivo();tab='mes';edit=true;render();return;}
+    store.ultimo=y;guardar();cargarActivo();tab='mes';iniEdit();render();return;}
   if(e.target.id==='copia-mail'){const b=e.target;navigator.clipboard&&navigator.clipboard.writeText(MAILS).then(()=>{b.textContent='Dirección copiada';setTimeout(()=>b.textContent=MAILS,1800);}).catch(()=>{});return;}
   const pf=e.target.closest('[data-perfil]');if(pf){usarPerfil(pf.dataset.perfil);guardar();cargarActivo();tab='hoy';selDia=-1;hoja=-1;render();window.scrollTo(0,0);return;}
   if(e.target.closest('[data-bkg]')){guardarCopia();return;}
@@ -1145,7 +1175,7 @@ document.addEventListener('click',e=>{
     a.download='cuadrante_'+pack.y+'_'+(pack.et==='definitivo'?'definitivo':'prevision')+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   }
 });
-document.addEventListener('change',e=>{if(e.target.id==='brm'){brushMot=e.target.value;return;}if(e.target.dataset&&e.target.dataset.rec!==undefined){setEd(+e.target.dataset.rec,{rec:e.target.checked?1:undefined});pintaHoja();return;}if(e.target.id==='sh-n'&&hoja>=0){setEd(hoja,{n:e.target.value.trim()});return;}if(e.target.id==='pv')comparar();if(e.target.id==='fpdf'&&e.target.files[0])cargarPDF(e.target.files[0]);if(e.target.id==='bkf'&&e.target.files[0]){recuperarCopia(e.target.files[0]);e.target.value='';}});
+document.addEventListener('change',e=>{if(e.target.id==='pdf-mot'){pdfMot=e.target.checked;previaPDF();return;}if(e.target.id==='brl'){pintaSel();return;}if(e.target.dataset&&e.target.dataset.rec!==undefined){setEd(+e.target.dataset.rec,{rec:e.target.checked?1:undefined});pintaHoja();return;}if(e.target.id==='sh-n'&&hoja>=0){setEd(hoja,{n:e.target.value.trim()});return;}if(e.target.id==='pv')comparar();if(e.target.id==='fpdf'&&e.target.files[0])cargarPDF(e.target.files[0]);if(e.target.id==='bkf'&&e.target.files[0]){recuperarCopia(e.target.files[0]);e.target.value='';}});
 async function cargarPDF(f){
   const out=$('fmsg');
   try{
