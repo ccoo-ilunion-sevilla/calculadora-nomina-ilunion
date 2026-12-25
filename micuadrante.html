@@ -658,7 +658,7 @@ function vRevisar(){
   // horas
   const rg4=pack.rg||[144,176,134,162];
   h+=anioAj();
-  h+='<div class="card"><h2>Horas por mes</h2><table class="h"><tr><th>Mes</th><th>Horas</th><th>Horquilla</th></tr>'+hmMes().map((v,m)=>{const mn=m===1?rg4[2]:rg4[0],mx=m===1?rg4[3]:rg4[1],mal=!pack.red&&v>0&&(v<mn||v>mx);return '<tr><td>'+MES[m]+'</td><td class="'+(mal?'bad':'')+'">'+String(v).replace('.',',')+'</td><td>'+mn+'–'+mx+'</td></tr>';}).join('')+'</table><p class="nota" style="margin-top:6px">Total del año: <b>'+String(totalH()).replace('.',',')+'</b> h'+(propio()?'':' (trabajo efectivo: '+String(pack.Tw).replace('.',',')+' h; jornada anual 1.782 h)')+'.</p></div>';
+  h+='<div class="card"><h2>Horas por mes</h2><table class="h"><tr><th>Mes</th><th>Horas</th><th>Horquilla</th></tr>'+hmMes().map((v,m)=>{const mn=m===1?rg4[2]:rg4[0],mx=m===1?rg4[3]:rg4[1],mal=!pack.red&&v>0&&(v<mn||v>mx);return '<tr><td>'+MES[m]+'</td><td class="'+(mal?'bad':'')+'">'+String(v).replace('.',',')+'</td><td>'+mn+'–'+mx+'</td></tr>';}).join('')+'</table><p class="nota" style="margin-top:6px">Total del año: <b>'+String(totalH()).replace('.',',')+'</b> h'+(propio()?'':(pack.Tw?' (trabajo efectivo: '+String(pack.Tw).replace('.',',')+' h; jornada anual 1.782 h)':''))+'.</p></div>';
   return h;
 }
 function comparar(){
