@@ -54,6 +54,8 @@ main{max-width:760px;margin:0 auto;padding:14px 14px 20px}
 .card{background:#fff;border:1px solid var(--linea);border-radius:8px;padding:14px;margin-bottom:12px}
 .card h2{font-family:'Archivo Black',sans-serif;font-size:13px;text-transform:uppercase;margin-bottom:8px}
 .nota{font-size:12.5px;color:var(--tinta-2)}
+.btn,.mnav button,.chp{color:var(--tinta)}
+.dia .c.lar{font-size:12px;line-height:1.5}
 .btn{background:#fff;border:1px solid var(--tinta);border-radius:6px;padding:10px 14px;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer;touch-action:manipulation}
 .btn.pri{background:var(--rojo);border-color:var(--rojo);color:#fff}
 .btn.wa{background:#1FA855;border-color:#1FA855;color:#fff}
@@ -523,7 +525,7 @@ function cuentaTurnos(){
     botPDF(-1)+'<details class="dtl" id="dt-anio"'+(detAnio?' open':'')+'><summary>Ver turno por turno</summary><table class="h"><tr><th>Turno</th><th>Horario</th>'+(pas?'<th>Hechos</th><th>Quedan</th>':'')+'<th>Año</th></tr>'+C.map(c=>{const g=legG(pack,c);return '<tr><td><b>'+esc(nom(c))+'</b></td><td>'+esc(g&&g[1]?horTxt(g[1]):'—')+'</td>'+(pas?'<td>'+T[c][1]+'</td><td>'+(T[c][0]-T[c][1])+'</td>':'')+'<td><b>'+T[c][0]+'</b></td></tr>';}).join('')+'</table>'+
     '<p class="nota" style="margin-top:8px">Días libres: <b>'+k.L+'</b> · Vacaciones: <b>'+k.V+'</b>'+(k.B?' · Baja: <b>'+k.B+'</b>':'')+(k.P?' · Permisos: <b>'+k.P+'</b>':'')+'.</p><p class="nota" style="margin-top:4px">Turnos con 4 h o más entre las 22 y las 6: <b>'+n4+'</b>. Los fines de semana libres son sábado y domingo seguidos, sin contar vacaciones.</p></details></div>';
 }
-const cabAnio=()=>'<div class="bsel">'+botSel()+'</div>'+(selM?'':cajaGuardar()+cajaAnual(-1)+cuentaTurnos());
+const cabAnio=()=>'<div class="bsel">'+botSel()+'</div>'+cajaGuardar()+(selM?'':cajaAnual(-1)+cuentaTurnos());
 let detMes=false,detAnio=false;
 document.addEventListener('toggle',e=>{if(e.target.id==='dt-mes')detMes=e.target.open;if(e.target.id==='dt-anio')detAnio=e.target.open;},true);
 
@@ -661,7 +663,7 @@ function vMes(){
   let g=DL.map(d=>'<div class="dh">'+d+'</div>').join('')+'<div></div>'.repeat(off);
   for(let d=1;d<=n;d++){
     const i=first+d-1,x=info(pack,i),w=fec(y,i).getUTCDay();
-    g+='<div class="dia '+cls(i)+(fe.has(i)?' fes':'')+((w===0||w===6)?' fin':'')+(i===h?' hoyd':'')+(fl.has(i)?' fallo':'')+(cm.has(i)?' cambio':'')+(ped.has(i)?' ped':'')+(x.ed?' ed':'')+(i===selDia?' sel':'')+'" data-i="'+i+'"><div class="num">'+d+'</div>'+(x.tipo==='L'?'<div class="c lib">Libre</div>':'<div class="c">'+esc(x.c||'')+(x.l?' <span class="ab">'+esc(abLug(x.l))+'</span>':'')+'</div>')+'<div class="h">'+(x.tipo==='T'&&x.hor?esc(x.hor.split('+')[0].replace('-','–')):(x.tipo==='T'&&x.horas!=null?String(x.horas).replace('.',',')+' h':(debe(i)?'−'+nH(debe(i))+' h':'VP'.includes(x.tipo)&&comp(i)?nH(comp(i))+' h':'')))+'</div>'+(aj(i)?'<div class="ajb '+(aj(i)>0?'mas':'men')+'">'+(aj(i)>0?'+':'−')+String(Math.round(Math.abs(aj(i))/0.6)/100).replace('.',',')+'</div>':'')+'</div>';
+    g+='<div class="dia '+cls(i)+(fe.has(i)?' fes':'')+((w===0||w===6)?' fin':'')+(i===h?' hoyd':'')+(fl.has(i)?' fallo':'')+(cm.has(i)?' cambio':'')+(ped.has(i)?' ped':'')+(x.ed?' ed':'')+(i===selDia?' sel':'')+'" data-i="'+i+'"><div class="num">'+d+'</div>'+(x.tipo==='L'?'<div class="c lib">Libre</div>':'<div class="c'+((x.c||'').length>3?' lar':'')+'">'+esc(x.c||'')+(x.l?' <span class="ab">'+esc(abLug(x.l))+'</span>':'')+'</div>')+'<div class="h">'+(x.tipo==='T'&&x.hor?esc(x.hor.split('+')[0].replace('-','–')):(x.tipo==='T'&&x.horas!=null?String(x.horas).replace('.',',')+' h':(debe(i)?'−'+nH(debe(i))+' h':'VP'.includes(x.tipo)&&comp(i)?nH(comp(i))+' h':'')))+'</div>'+(aj(i)?'<div class="ajb '+(aj(i)>0?'mas':'men')+'">'+(aj(i)>0?'+':'−')+String(Math.round(Math.abs(aj(i))/0.6)/100).replace('.',',')+'</div>':'')+'</div>';
   }
   let barra='';
   if(edit){
@@ -673,7 +675,7 @@ function vMes(){
   }
   const det=selDia>=0&&fec(y,selDia).getUTCMonth()===m?detalleDia(selDia)+(edit&&!brush?editorDia(selDia):''):'<div class="det nota">Toca un día para ver el detalle.</div>';
   return '<div class="mnav"><button data-m="-1" aria-label="Mes anterior">‹</button><b>'+MES[m]+' '+y+'</b><button data-m="1" aria-label="Mes siguiente">›</button></div>'+
-    '<div class="bsel">'+(edit?'':botSel())+(selM?'':'<button class="btn'+(edit?' pri':'')+'" data-edit="1">'+(edit?'✔ Terminar':'✎ Mis turnos y rotación')+'</button>')+'</div>'+barra+'<div class="grid">'+g+'</div>'+(selM?'':cajaGuardar())+
+    '<div class="bsel">'+(edit?'':botSel())+(selM?'':'<button class="btn'+(edit?' pri':'')+'" data-edit="1">'+(edit?'✔ Terminar':'✎ Mis turnos y rotación')+'</button>')+'</div>'+barra+'<div class="grid">'+g+'</div>'+cajaGuardar()+
     resumenMes(y,m)+mesAj(m)+'<p class="nota" style="margin-top:8px">Rojo: día con fallo · punto amarillo: cambió respecto a tu versión anterior · azul discontinuo: vacaciones que pediste · ✎: marca tuya · sombreado inferior: sáb/dom · número rojo: festivo.</p>'+det;
 }
 function panelTurnos(){
@@ -730,19 +732,19 @@ let selM=false,selS=new Set(),multi='',multiN='',hecho=null;
 const nD=n=>n+(n===1?' día':' días');
 const selOrd=()=>[...selS].sort((a,b)=>a-b);
 function finSel(){selM=false;selS=new Set();multi='';multiN='';}
-function botSel(){return '<button class="btn'+(selM?'':' pri')+'" data-sel="1">'+(selM?'Cancelar selección':'☑ Seleccionar varios días')+'</button>';}
+function botSel(){return '<button class="btn'+(selM?'':' pri')+'" data-sel="1">'+(selM?'Salir de la selección':'☑ Seleccionar varios días')+'</button>';}
 function pintaSel(){
   document.querySelectorAll('.msel').forEach(e=>e.classList.remove('msel'));
   const ver=selM&&(tab==='mes'||tab==='anio');
   if(ver)document.querySelectorAll('.dia[data-i],.c2[data-yi],td[data-go]').forEach(e=>{if(selS.has(+(e.dataset.yi||e.dataset.i)))e.classList.add('msel');});
   let b=$('selbar');if(!b){b=document.createElement('div');b.id='selbar';document.body.appendChild(b);}
   const L=selOrd(),hueco=L.length>1&&L[L.length-1]-L[0]+1>L.length;
-  b.innerHTML=ver?'<div class="in"><p aria-live="polite">'+(L.length?'<b>'+nD(L.length)+':</b> '+rangos(L).map(x=>rg(pack.y,x)).join(', '):'Toca los días que quieras. Para un tramo seguido, toca <b>el primero y el último</b>.')+'</p>'+(L.length?'<div class="bs">'+(hueco?'<button class="btn" data-selr="1">Rellenar el tramo</button>':'<button class="btn" data-selq="1">Quitar todos</button>')+'<button class="btn pri" data-selp="1">Elegir qué poner</button></div>':'')+'</div>':
-    hecho?'<div class="in"><p><b>'+esc(hecho.t)+'</b></p><div class="bs"><button class="btn" data-selu="1">Deshacer</button><button class="btn pri" data-selok="1">Guardar</button></div></div>':'';
+  b.innerHTML=ver?'<div class="in"><p aria-live="polite">'+(L.length?'<b>'+nD(L.length)+':</b> '+rangos(L).map(x=>rg(pack.y,x)).join(', ')+'<br><span class="nota">Falta decir qué son: vacaciones, permiso, baja, turno…</span>':'Toca los días que quieras. Para un tramo seguido, toca <b>el primero y el último</b>.')+'</p>'+(L.length?'<div class="bs">'+(hueco?'<button class="btn" data-selr="1">Rellenar el tramo</button>':'<button class="btn" data-selq="1">Quitar todos</button>')+'<button class="btn pri" data-selp="1">Poner motivo y guardar</button></div>':'')+'</div>':
+    hecho?'<div class="in"><p>'+(gOK?'<b class="ok">✔ Guardado.</b> ':'<b class="mal">Este navegador no deja guardar.</b> ')+'<b>'+esc(hecho.t)+'</b></p><div class="bs"><button class="btn" data-selu="1">Deshacer</button><button class="btn pri" data-selok="1">Aceptar</button></div></div>':'';
   b.style.display=b.innerHTML?'':'none';document.body.classList.toggle('selon',!!b.innerHTML);
 }
 function hojaMulti(){
-  const L=selOrd(),cab='<div class="sheet-bg"><div class="sheet" role="dialog" aria-label="Marcar varios días"><div class="sh-asa"></div><div class="sh-t">'+nD(L.length)+'</div><div class="sh-s">'+rangos(L).map(x=>rg(pack.y,x)).join(', ')+'</div>';
+  const L=selOrd(),cab='<div class="sheet-bg"><div class="sheet" role="dialog" aria-label="Marcar varios días"><div class="sh-asa"></div><div class="sh-t">'+nD(L.length)+'</div><div class="sh-s">'+rangos(L).map(x=>rg(pack.y,x)).join(', ')+'<br><span class="nota">Al tocar una opción se guarda en todos los días.</span></div>';
   if(multi==='mot')return cab+'<div class="sh-h">¿Qué permiso es?</div><div class="mot">'+MOT.map(([k,n,t])=>'<button type="button" data-mp="Perm" data-mm="'+k+'"><b>'+esc(n)+'</b><small>'+esc(t)+'</small></button>').join('')+'</div><div class="sh-pie"><button class="btn" data-mvolver="1">Volver</button><button class="btn" data-mp="Perm" data-mm="">Sin indicar motivo</button></div></div></div>';
   const nomT={M:'Mañana',T:'Tarde',N:'Noche'},bt=(c,cl,t,sub)=>'<button type="button" class="'+cl+'" data-mp="'+esc(c)+'">'+esc(t)+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
   return cab+'<div class="sh-h">Vacaciones, permiso o baja</div><div class="bt2">'+bt(codVac(),'cv','Vacaciones','')+AUS.filter(a=>!MOT0[a[0]]).map(([c,t,n])=>bt(c,t==='B'?'cb':esNR(c)?'cs':'cp',n,c==='Perm'?'Eliges el motivo':'')).join('')+'</div>'+
