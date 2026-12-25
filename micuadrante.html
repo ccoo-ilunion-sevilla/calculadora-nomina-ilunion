@@ -581,7 +581,7 @@ function ponAj(i,v,en,hi){
   setEd(i,{x:v,en:en||undefined,hi:L?(hi||undefined):undefined,mo:cam||!o.mo?(v>0?(L?'lib':'amp'):undefined):o.mo});
   const w=aj(i);if(w!==v)setEd(i,{x:w||undefined});
 }
-function ajRes(i){const v=aj(i);return '<div class="ajr"><b class="val '+(v>0?'mas':v<0?'men':'')+'">'+ajTxt(v)+'</b><span>'+(v?'<b>'+ajTipo(i)+'</b><br>'+esc(ajHoras(i)):'Igual que tu horario')+'</span>'+(v?'<button type="button" class="ajl" data-aj="0" data-ajd="'+i+'">Quitar</button>':'')+'</div>';}
+function ajRes(i){const v=aj(i);return '<div class="ajr">'+(v?'<b class="val '+(v>0?'mas':'men')+'">'+ajTxt(v)+'</b>':'')+'<span>'+(v?'<b>'+ajTipo(i)+'</b><br>'+esc(ajHoras(i)):(info(pack,i).tipo==='L'?'Pon a qué hora entraste y a qué hora saliste.':'Cambia solo la hora que fue distinta. La diferencia se calcula sola.'))+'</span>'+(v?'<button type="button" class="ajl" data-aj="0" data-ajd="'+i+'">Quitar</button>':'')+'</div>';}
 function ajPor(i){
   const v=aj(i);if(!v)return '';const o=edD(i),L=v<0?MOM:info(pack,i).tipo==='L'?MOL:MOX,u=store.uq,ch=(a,k,t,on)=>'<button type="button" class="chp" data-'+a+'="'+k+'" data-ajd="'+i+'" aria-pressed="'+!!on+'">'+esc(t)+'</button>';
   return '<div class="sh-h" style="margin:14px 0 4px">¿Por qué?</div><div class="chips">'+L.map(a=>ch('mo',a[0],a[1],o.mo===a[0])).join('')+'</div>'+
@@ -595,14 +595,14 @@ function cajaAj(i,tit){
   const hE=R.length?hhmm(R[0][0]):'',hS=R.length?hhmm(R[R.length-1][1]):'';
   return '<div class="aj"><div class="top"><b>'+(tit||(lib?'¿Has trabajado este día libre?':'Te tocaba '+(x.hor?horTxt(x.hor):'turno '+esc(x.c))))+'</b></div>'+
     (con?'<div class="fila2 hor"><label>Entré a las<input type="time" data-hin="'+i+'" value="'+hE+'"></label><label>Salí a las<input type="time" data-hout="'+i+'" value="'+hS+'"></label></div>':'')+
-    '<div class="bot">'+(lib&&!v?bt(60,'+1 h')+bt(240,'+4 h')+bt(480,'+8 h')+bt(720,'+12 h'):bt(-15,'−15 min')+bt(15,'+15 min')+bt(30,'+30 min')+bt(60,'+1 h'))+'</div>'+
+    (con?'':'<p class="nota">Este turno no tiene horario: apunta cuánto más o cuánto menos.</p><div class="bot">'+bt(-15,'−15 min')+bt(15,'+15 min')+bt(30,'+30 min')+bt(60,'+1 h')+'</div>')+
     '<div data-ajr="'+i+'">'+ajRes(i)+'</div><div data-ajp="'+i+'">'+ajPor(i)+'</div></div>'+(tit?cajaRec(i):'');
 }
 function hoyAj(){
   const h=hoyIdx(pack.y);if(h<0)return '';
   const t=i=>{const x=info(pack,i);return(i===h?'Hoy':'Ayer')+' · '+(x.tipo==='L'?'libre':(x.hor?horTxt(x.hor):'turno '+esc(x.c)));};
   const c=cajaAj(h,t(h))+(h>0?cajaAj(h-1,t(h-1)):'');
-  return c?'<div class="card"><h2>¿Entraste o saliste a otra hora?</h2><p class="nota">Pon la hora o toca cuánto más. Se guarda solo. Para otro día, ábrelo en «Mes».</p>'+c+'</div>':'';
+  return c?'<div class="card"><h2>¿Entraste o saliste a otra hora?</h2><p class="nota">Cambia solo la hora: la diferencia se calcula sola. Para otro día, ábrelo en «Mes».</p>'+c+'</div>':'';
 }
 function mesAj(m){
   const a=ajMes(m);if(!a.d.length)return '';
