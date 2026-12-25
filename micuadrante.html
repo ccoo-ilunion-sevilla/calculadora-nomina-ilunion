@@ -169,6 +169,7 @@ table.h td.bad{background:#FFD9D9;font-weight:700}
 .aj .bot button:disabled{opacity:.3}
 .aj .pie{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--tinta-2)}
 .aj .pie button,.ajl{background:none;border:0;color:var(--azul);font:700 13.5px 'Inter',sans-serif;text-decoration:underline;padding:9px 0;cursor:pointer}
+.rec{display:flex;gap:10px;align-items:center;font-size:14px;margin:6px 0 0;min-height:44px;border-top:1px solid var(--linea)}.rec input{width:22px;height:22px;flex:none}
 .dia .ajb{font-size:10px;font-weight:800;line-height:1.2;color:var(--verde)}
 .fila2{display:flex;gap:8px}.fila2>*{flex:1}
 .sug{display:flex;flex-direction:column;border:1px solid var(--linea);border-radius:8px;margin-top:2px;background:#fff;overflow:hidden;box-shadow:0 4px 12px #0001}.sug button{all:unset;padding:11px 12px;font-size:15px;border-bottom:1px solid var(--linea);cursor:pointer}.sug button:last-child{border-bottom:0}.sug button:hover{background:#F0F7FF}
@@ -351,7 +352,7 @@ function info(p,i,raw){
   if(esForm(c)&&!hor&&horas==null)horas=5;
   if(o&&o.h){tipo='T';hor=o.h;const sg=segs(o.h);horas=sg.length?Math.round(sg.reduce((a,x)=>a+x[1]-x[0],0)/6)/10:null;if(!c)c='·';}
   const l=(o&&o.l)||(c&&(store.lug[c]||(p.lg&&p.lg[c])))||'';
-  return{c,tipo,hor,horas,l,ed:!!o&&Object.keys(o).some(k=>k!=='x'),n:(o&&o.n)||''};
+  return{c,tipo,hor,horas,l,ed:!!o&&Object.keys(o).some(k=>k!=='x'&&k!=='rec'),n:(o&&o.n)||''};
 }
 const minu=h=>{const m=h.match(/^(\d{2}):(\d{2})$/);return m?(+m[1])*60+(+m[2]):null;};
 function segs(hor){
@@ -364,7 +365,8 @@ const cls=(i)=>{const x=info(pack,i);if(x.tipo==='L')return'l';if(x.tipo==='V')r
 const horTxt=hor=>hor.split('+').map(s=>s.replace('-','–')).join(' + ');
 const nombreTipo={T:'Turno',L:'Libre',V:'Vacaciones',B:'Baja',P:'Permiso / otros','?':'Código sin definir'};
 /* ausencias que marca el trabajador (minúsculas: no chocan con los códigos de la empresa) */
-const AUS=[['Perm','P','Permiso'],['A.P.','P','Asuntos propios'],['Nac','P','Nacimiento'],['Boda','P','Mi boda'],['Baja','B','Baja']];
+const NR='P.NR';// permiso no retribuido: no computa y sus horas quedan por recuperar
+const AUS=[['Baja','B','Baja'],['Perm','P','Permiso retribuido'],[NR,'P','Permiso no retribuido'],['A.P.','P','Asuntos propios'],['Nac','P','Nacimiento'],['Boda','P','Mi boda']];
 const nomAus=x=>{const a=AUS.find(k=>k[0]===x.c);return a?a[2]:(nombreTipo[x.tipo]||x.tipo)+' ('+x.c+')';};
 const descDia=(p,i)=>{const x=info(p,i);return x.tipo==='T'?(x.c==='·'?'Turno propio':'Turno '+x.c)+' · '+horTxt(x.hor)+(x.horas!==null?' ('+String(x.horas).replace('.',',')+' h)':''):(x.c?nomAus(x):'Libre');};
 
@@ -397,14 +399,19 @@ const rg=(y,[a,b])=>a===b?corto(y,a):corto(y,a)+' → '+corto(y,b);
 
 /* ---------- cómputo de jornada ----------
    Vacaciones y baja: 5,23 h por día natural (lo que aplica la empresa en sus totales de vacaciones).
-   Permiso retribuido: como si se hubiera trabajado, las horas del turno que tocaba ese día. */
+   Permiso retribuido: como si se hubiera trabajado, las horas del turno que tocaba ese día.
+   Permiso no retribuido: 0 h; las del turno quedan por recuperar. */
 const HDIA=5.23;
 function comp(i,raw){
   const x=info(pack,i,raw);
   if(x.tipo==='T')return x.horas||0;if(x.tipo==='V'||x.tipo==='B')return HDIA;
+  if(!raw&&x.c===NR)return 0;
   if(x.tipo==='P')return raw?(x.horas||0):comp(i,true);
   return 0;
 }
+/* horas de permisos no retribuidos del año y las que el trabajador ha marcado como recuperadas */
+const debe=i=>info(pack,i).c===NR&&info(pack,i,true).tipo==='T'?comp(i,true):0;
+function recup(){let d=0,h=0;const m=store.ed[pack.y]||{};Object.keys(m).forEach(k=>{const i=+k;d+=debe(i);if(m[k].rec)h+=Math.max(0,aj(i))/60;});return{d,h,q:Math.max(0,Math.round((d-h)*100)/100)};}
 const nH=v=>String(Math.round(v*100)/100).replace('.',',');
 /* diferencia del mes entre lo marcado por el trabajador y el cuadrante de la empresa */
 function difMes(m){const y=pack.y,i0=idx(y,m,1);let d=0;for(let k=0;k<dm(y,m);k++){const i=i0+k,o=(store.ed[y]||{})[i];if(!o)continue;if(!propio())d+=comp(i)-comp(i,true);d+=aj(i)/60;}return Math.round(d*100)/100;}
@@ -430,9 +437,9 @@ function cajaAnual(m){
   const red=pack.red&&!propio(),max=Math.max(JANUAL,a.tot,a.plan),pc=v=>(Math.max(0,v)/max*100).toFixed(2)+'%',d=r1(a.tot-a.plan),e=r1(t.tot-JANUAL);
   return '<div class="card"><div class="ct0"><h2>Jornada anual '+y+'</h2><div class="gd" style="font-size:25px">'+mil(a.tot)+(red?' h':' <small>/ 1.782 h</small>')+'</div></div><p class="nota">'+(esHoy?'Hasta hoy, '+corto(y,h):(prevs?'Previsto hasta el ':'Hasta el ')+corto(y,fin))+'. Las vacaciones no cuentan aquí.</p>'+
     (red?'':'<div class="bar"><div class="in"><div class="tr" style="width:'+pc(a.tr)+'"></div><div class="bj" style="width:'+pc(a.bj)+'"></div></div>'+(propio()?'':'<div class="ry" style="left:'+pc(a.plan)+'"></div>')+'</div>'+
-    '<div class="ley"><span><i style="background:var(--azul)"></i>Trabajo '+mil(a.tr)+' h</span>'+(a.bj?'<span><i style="background:#A3245C"></i>Baja y permisos '+mil(a.bj)+' h</span>':'')+(propio()?'':'<span><i style="background:var(--tinta);width:3px"></i>Tu cuadrante '+mil(a.plan)+' h</span>')+'</div>')+
+    '<div class="ley"><span><i style="background:var(--azul)"></i>Trabajo '+mil(a.tr)+' h</span>'+(a.bj?'<span><i style="background:#A3245C"></i>Baja y permiso retribuido '+mil(a.bj)+' h</span>':'')+(propio()?'':'<span><i style="background:var(--tinta);width:3px"></i>Tu cuadrante '+mil(a.plan)+' h</span>')+'</div>')+
     (propio()?'':'<div class="frs"><p>'+(Math.abs(d)<.1?'Vas <b>igual que tu cuadrante</b>.':'Vas <b class="'+(d>0?'ok':'mal')+'">'+mil(Math.abs(d))+' h por '+(d>0?'encima':'debajo')+'</b> de tu cuadrante.')+'</p>'+
-    '<p>A fin de año: <b>'+mil(t.tot)+' h</b>'+(red?'':Math.abs(e)<.1?', justo las 1.782':', '+mil(Math.abs(e))+' h por '+(e>0?'encima':'debajo')+' de 1.782')+'.</p>'+(pack.vx?'<p class="nota">Descontados los 31 días de vacaciones, también los '+pack.vx+' que caen en enero de '+(y+1)+'.</p>':'')+'</div>')+'</div>';
+    '<p>A fin de año: <b>'+mil(t.tot)+' h</b>'+(red?'':Math.abs(e)<.1?', justo las 1.782':', '+mil(Math.abs(e))+' h por '+(e>0?'encima':'debajo')+' de 1.782')+'.</p>'+(recup().q?'<p>Te quedan <b>'+nH(recup().q)+' h por recuperar</b> de permisos no retribuidos.</p>':'')+(pack.vx?'<p class="nota">Descontados los 31 días de vacaciones, también los '+pack.vx+' que caen en enero de '+(y+1)+'.</p>':'')+'</div>')+'</div>';
 }
 let detMes=false;
 document.addEventListener('toggle',e=>{if(e.target.id==='dt-mes')detMes=e.target.open;},true);
@@ -450,11 +457,12 @@ const ajTxt=v=>(v>0?'+':v<0?'−':'')+ajMin(v);
 function ajMes(m){const y=pack.y,i0=idx(y,m,1),d=[];let mas=0,men=0;for(let k=0;k<dm(y,m);k++){const v=aj(i0+k);if(v){d.push([i0+k,v]);if(v>0)mas+=v;else men-=v;}}return{d,mas,men};}
 function cajaAj(i,tit){
   const x=info(pack,i);if(x.tipo!=='T'&&x.tipo!=='L')return '';
-  const v=aj(i),lib=x.tipo==='L',base=x.tipo==='T'&&x.horas!=null?Math.round(x.horas*60):0,min=lib?0:(x.horas!=null?-base:-960);
+  const v=aj(i),rec=!!((store.ed[pack.y]||{})[i]||{}).rec,lib=x.tipo==='L',base=x.tipo==='T'&&x.horas!=null?Math.round(x.horas*60):0,min=lib?0:(x.horas!=null?-base:-960);
   const b=(d,t)=>'<button type="button" data-aj="'+d+'" data-ajd="'+i+'"'+((d<0&&v<=min)||(d>0&&v>=960)?' disabled':'')+'>'+t+'</button>';
   return '<div class="aj"><div class="top"><b>'+(tit||(lib?'¿Has trabajado este día libre?':'Horas de más o de menos'))+'</b><span class="val'+(v>0?' mas':v<0?' men':'')+'" aria-live="polite">'+ajTxt(v)+'</span></div>'+
     '<div class="bot">'+(lib&&!v?b(60,'+1 h')+b(240,'+4 h')+b(480,'+8 h')+b(720,'+12 h'):b(-60,'−1 h')+b(-15,'−15 min')+b(15,'+15 min')+b(60,'+1 h'))+'</div>'+
-    (v?'<div class="pie"><span>'+(lib?'Día libre':'Turno '+ajMin(base))+' → <b>'+ajMin(base+v)+'</b> hechas</span><button type="button" data-aj="0" data-ajd="'+i+'">Quitar</button></div>':'')+'</div>';
+    (v?'<div class="pie"><span>'+(lib?'Día libre':'Turno '+ajMin(base))+' → <b>'+ajMin(base+v)+'</b> hechas</span><button type="button" data-aj="0" data-ajd="'+i+'">Quitar</button></div>':'')+
+    (v>0&&(rec||recup().q>0)?'<label class="rec"><input type="checkbox" data-rec="'+i+'"'+(rec?' checked':'')+'> Son para recuperar un permiso no retribuido</label>':'')+'</div>';
 }
 function hoyAj(){
   const h=hoyIdx(pack.y);if(h<0)return '';
@@ -543,18 +551,19 @@ function resumenMes(y,m){
     if(x.horas!=null&&Math.abs(x.horas*60-tTot)>1)tr+=x.horas*60-tTot;// manda el cómputo de la empresa
   }
   const h=x=>String(Math.round(x/6)/10).replace('.',',');const A=ajMes(m);
-  const cr={V:[0,0],B:[0,0],P:[0,0]};for(let k=0;k<n;k++){const t=info(pack,first+k).tipo;if(cr[t]){cr[t][0]++;cr[t][1]+=comp(first+k);}}
+  const cr={V:[0,0],B:[0,0],P:[0,0]};let nNR=0,hNR=0,hRec=0;const RC=recup();for(let k=0;k<n;k++){const i=first+k,xk=info(pack,i),t=xk.tipo;if(((store.ed[y]||{})[i]||{}).rec)hRec+=Math.max(0,aj(i))/60;if(xk.c===NR){nNR++;hNR+=debe(i);}else if(cr[t]){cr[t][0]++;cr[t][1]+=comp(first+k);}}
   const nCr=cr.V[0]+cr.B[0]+cr.P[0],hCr=cr.V[1]+cr.B[1]+cr.P[1];
   const fCr=(t,nom,nt)=>cr[t][0]?'<div><span>'+nom+' ('+cr[t][0]+(cr[t][0]===1?' día':' días')+')<br><small class="nota">'+nt+'</small></span><b style="white-space:nowrap">'+nH(cr[t][1])+' h</b></div>':'';
   const T=tr/60+hCr+(A.mas-A.men)/60,nt1=(A.mas-A.men),df=difMes(m),cu=(v,t,c)=>'<div'+(c==='an'?' class="an"':'')+'><b'+(c&&c!=='an'?' class="'+c+'"':'')+'>'+v+'</b>'+t+'</div>';
   return '<div class="card"><div class="ct0"><h2>Horas de '+MES[m].toLowerCase()+'</h2><div class="gd">'+nH(Math.round(T*10)/10)+' h</div></div>'+(df&&!propio()?'<p class="nota">Tu cuadrante marcaba '+nH(Math.round((T-df)*10)/10)+' h.</p>':'')+
-    '<div class="cts">'+cu(h(noc)+' h','Nocturnas')+cu(h(fin)+' h','Finde y festivos')+cu(nt1?ajTxt(nt1):'0 h',A.mas&&A.men?'De más (+'+ajMin(A.mas)+') y de menos (−'+ajMin(A.men)+')':nt1<0?'De menos':'De más',nt1>0?'mas':nt1<0?'men':'')+cu(nH(Math.round((cr.B[1]+cr.P[1])*10)/10)+' h','Baja y permisos')+(cr.V[0]?cu(nH(Math.round(cr.V[1]*10)/10)+' h','Vacaciones ('+cr.V[0]+(cr.V[0]===1?' día':' días')+')','an'):'')+'</div>'+
+    '<div class="cts">'+cu(h(noc)+' h','Nocturnas')+cu(h(fin)+' h','Finde y festivos')+cu(nt1?ajTxt(nt1):'0 h',A.mas&&A.men?'De más (+'+ajMin(A.mas)+') y de menos (−'+ajMin(A.men)+')':nt1<0?'De menos':'De más',nt1>0?'mas':nt1<0?'men':'')+cu(nH(Math.round((cr.B[1]+cr.P[1])*10)/10)+' h','Baja y permiso retribuido')+(RC.d?cu(nH(RC.q)+' h',RC.q?'Por recuperar este año'+(RC.h?' (ya recuperadas '+nH(RC.h)+' h)':' · permiso no retribuido'):'Por recuperar: permiso no retribuido al día','an'):'')+(cr.V[0]?cu(nH(Math.round(cr.V[1]*10)/10)+' h','Vacaciones ('+cr.V[0]+(cr.V[0]===1?' día':' días')+')','an'):'')+'</div>'+
     '<details class="dtl" id="dt-mes"'+(detMes?' open':'')+'><summary>Ver detalle para tu nómina</summary><div class="lista">'+
     '<div><span>Turnos trabajados</span><b>'+nt+'</b></div>'+
     '<div><span>'+(A.d.length?'Horas según tus turnos':'Horas trabajadas')+'</span><b>'+h(tr)+' h</b></div>'+
     (A.mas?'<div><span>Horas de más apuntadas</span><b class="ok">+'+ajMin(A.mas)+'</b></div>':'')+(A.men?'<div><span>Horas de menos apuntadas</span><b class="mal">−'+ajMin(A.men)+'</b></div>':'')+
-    fCr('V','Vacaciones','5,23 h por día natural')+fCr('B','Baja','5,23 h por día natural')+fCr('P','Permiso','cuenta como el turno que te tocaba')+
-    (A.d.length||nCr?'<div><span><b>Total del mes</b></span><b style="white-space:nowrap">'+nH((tr+A.mas-A.men)/60+hCr)+' h</b></div>':'')+
+    fCr('V','Vacaciones','5,23 h por día natural')+fCr('B','Baja','5,23 h por día natural')+fCr('P','Permiso retribuido','cuenta como el turno que te tocaba')+
+    (nNR?'<div><span>Permiso no retribuido ('+nNR+(nNR===1?' día':' días')+')<br><small class="nota">no computa: '+nH(hNR)+' h por recuperar</small></span><b>0 h</b></div>':'')+(hRec?'<div><span>De las horas de más, para recuperar permiso</span><b style="white-space:nowrap">'+nH(hRec)+' h</b></div>':'')+
+    (A.d.length||nCr||nNR?'<div><span><b>Total del mes</b></span><b style="white-space:nowrap">'+nH((tr+A.mas-A.men)/60+hCr)+' h</b></div>':'')+
     '<div><span>Horas nocturnas (22:00–06:00)</span><b>'+h(noc)+' h</b></div>'+
     '<div><span>Horas de plus de nocturnidad<br><small class="nota">turno con 4 h o más de noche: cuenta el turno entero, máx. 8 h</small></span><b>'+h(nocP)+' h</b></div>'+
     '<div><span>Horas en sábado, domingo o festivo<br><small class="nota">de 00:00 a 24:00 de esos días</small></span><b>'+h(fin)+' h</b></div>'+
@@ -569,7 +578,7 @@ function vMes(){
   let g=DL.map(d=>'<div class="dh">'+d+'</div>').join('')+'<div></div>'.repeat(off);
   for(let d=1;d<=n;d++){
     const i=first+d-1,x=info(pack,i),w=fec(y,i).getUTCDay();
-    g+='<div class="dia '+cls(i)+(fe.has(i)?' fes':'')+((w===0||w===6)?' fin':'')+(i===h?' hoyd':'')+(fl.has(i)?' fallo':'')+(cm.has(i)?' cambio':'')+(ped.has(i)?' ped':'')+(x.ed?' ed':'')+(i===selDia?' sel':'')+'" data-i="'+i+'"><div class="num">'+d+'</div>'+(x.tipo==='L'?'<div class="c lib">Libre</div>':'<div class="c">'+esc(x.c||'')+(x.l?' <span class="ab">'+esc(abLug(x.l))+'</span>':'')+'</div>')+'<div class="h">'+(x.tipo==='T'&&x.hor?esc(x.hor.split('+')[0].replace('-','–')):(x.tipo==='T'&&x.horas!=null?String(x.horas).replace('.',',')+' h':('VBP'.includes(x.tipo)&&comp(i)?nH(comp(i))+' h':'')))+'</div>'+(aj(i)?'<div class="ajb '+(aj(i)>0?'mas':'men')+'">'+(aj(i)>0?'+':'−')+String(Math.round(Math.abs(aj(i))/0.6)/100).replace('.',',')+'</div>':'')+'</div>';
+    g+='<div class="dia '+cls(i)+(fe.has(i)?' fes':'')+((w===0||w===6)?' fin':'')+(i===h?' hoyd':'')+(fl.has(i)?' fallo':'')+(cm.has(i)?' cambio':'')+(ped.has(i)?' ped':'')+(x.ed?' ed':'')+(i===selDia?' sel':'')+'" data-i="'+i+'"><div class="num">'+d+'</div>'+(x.tipo==='L'?'<div class="c lib">Libre</div>':'<div class="c">'+esc(x.c||'')+(x.l?' <span class="ab">'+esc(abLug(x.l))+'</span>':'')+'</div>')+'<div class="h">'+(x.tipo==='T'&&x.hor?esc(x.hor.split('+')[0].replace('-','–')):(x.tipo==='T'&&x.horas!=null?String(x.horas).replace('.',',')+' h':(debe(i)?'−'+nH(debe(i))+' h':'VBP'.includes(x.tipo)&&comp(i)?nH(comp(i))+' h':'')))+'</div>'+(aj(i)?'<div class="ajb '+(aj(i)>0?'mas':'men')+'">'+(aj(i)>0?'+':'−')+String(Math.round(Math.abs(aj(i))/0.6)/100).replace('.',',')+'</div>':'')+'</div>';
   }
   let barra='';
   if(edit){
@@ -637,7 +646,7 @@ function hojaDia(i){
   if(hojaEd)return cerr(detalleDia(i)+editorDia(i)+'<div class="sh-pie"><button class="btn" data-shx="1">Cerrar</button></div>');
   const v=aj(i),pt=x.tipo==='T',fallos=(pack.F||[]).some(f=>(f[4]||[]).includes(i))||(prev&&prev.y===y&&(prev.D[i]||'')!==(pack.D[i]||''));
   const cambiado=o.c!==undefined||!!o.h;
-  let h='<div class="sh-s"><b>'+esc(descDia(pack,i))+'</b>'+(fe.has(i)?' · festivo':'')+('VBP'.includes(x.tipo)?'<br>Computa <b>'+nH(comp(i))+' h</b>'+(x.tipo==='P'?(comp(i)?', como el turno que te tocaba':': ese día no te tocaba turno'):''):'')+(x.l&&pt?'<br>📍 '+esc(x.l):'')+(cambiado&&!propio()?'<br><span class="nota">En el cuadrante de la empresa: '+esc(txtDia(i,true))+'</span>':'')+'</div>'+(fallos?detalleDia(i):'');
+  let h='<div class="sh-s"><b>'+esc(descDia(pack,i))+'</b>'+(fe.has(i)?' · festivo':'')+(x.c===NR?'<br>No computa. '+(debe(i)?'Quedan <b>'+nH(debe(i))+' h por recuperar</b>':'Ese día no te tocaba turno'):'VBP'.includes(x.tipo)?'<br>Computa <b>'+nH(comp(i))+' h</b>'+(x.tipo==='P'?(comp(i)?', como el turno que te tocaba':': ese día no te tocaba turno'):''):'')+(x.l&&pt?'<br>📍 '+esc(x.l):'')+(cambiado&&!propio()?'<br><span class="nota">En el cuadrante de la empresa: '+esc(txtDia(i,true))+'</span>':'')+'</div>'+(fallos?detalleDia(i):'');
   // apuntar
   const pb=(k,t,sub,dis)=>'<button type="button" class="gr" data-pan="'+k+'" aria-expanded="'+(panel===k)+'"'+(dis?' disabled':'')+'>'+t+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
   h+='<div class="sh-h">Apuntar en este día</div>';
@@ -655,7 +664,7 @@ function hojaDia(i){
     (ver.length<T.length||masT&&T.length>MAX+2?'<button type="button" class="gr" data-mast="1" style="grid-column:1/-1;min-height:44px">'+(masT?'Ver menos turnos':'Ver mis otros '+(T.length-ver.length)+' turnos')+'</button>':'')+'</div>';
   if(panel==='otro'){const q=(o.h||(pt&&x.hor?x.hor.split('+')[0]:'')).split('-');h+='<div class="aj"><div class="fila2"><div><label for="sh-e" style="margin-top:0">Entra</label><input type="time" id="sh-e" value="'+esc(q[0]||'')+'"></div><div><label for="sh-s" style="margin-top:0">Sale</label><input type="time" id="sh-s" value="'+esc(q[1]||'')+'"></div></div><p style="margin-top:8px"><button class="btn pri" data-sho="1">Guardar horario</button></p><div id="sh-om"></div></div>';}
   // ausencias
-  h+='<div class="sh-h">Vacaciones, permiso o baja</div><div class="bt2">'+bt(codVac(),'cv','Vacaciones','',x.tipo==='V')+AUS.map(([c,t,n])=>bt(c,t==='B'?'cb':'cp',n,'',x.c===c||(t==='B'&&x.tipo==='B'))).join('')+'</div>';
+  h+='<div class="sh-h">Vacaciones, permiso o baja</div><div class="bt2">'+bt(codVac(),'cv','Vacaciones','',x.tipo==='V')+AUS.map(([c,t,n])=>bt(c,t==='B'?'cb':c===NR?'cs':'cp',n,'',x.c===c||(t==='B'&&x.tipo==='B'))).join('')+'</div>';
   if(cambiado&&!propio())h+='<p style="margin-top:12px"><button class="btn" data-pc="" style="width:100%">Volver a lo que dice el cuadrante</button></p>';
   h+='<p style="margin-top:12px;display:flex;flex-wrap:wrap;gap:4px 18px"><button class="ajl" data-shm="1">Marcar varios días</button><button class="ajl" data-she="1">Festivo local y más opciones</button></p>';
   const dif=JSON.stringify(o)!==antes.v;
@@ -797,7 +806,7 @@ function render(){if(window.__bloq)return;if(hoja<0)antes=null;
 document.addEventListener('click',e=>{
   const ab=e.target.closest('[data-aj]');if(ab){
     const i=+ab.dataset.ajd,d=+ab.dataset.aj,v=d?Math.min(960,aj(i)+d):0;
-    setEd(i,{x:v||undefined});const w=aj(i);if(w!==v)setEd(i,{x:w||undefined});
+    setEd(i,{x:v||undefined});const w=aj(i);if(w!==v)setEd(i,{x:w||undefined});if(w<=0)setEd(i,{rec:undefined});
     pintaHoja();
     const f=document.querySelector('[data-aj="'+d+'"][data-ajd="'+i+'"]');if(f)f.focus({preventScroll:true});return;}
   const tb=e.target.closest('[data-t]');if(tb&&tb.closest('#tabs')){tab=tb.dataset.t;hoja=-1;hojaEd=false;render();window.scrollTo(0,0);return;}
@@ -870,7 +879,7 @@ document.addEventListener('click',e=>{
     const o=(store.ed[pack.y]||{})[i];if(o&&!c){delete o.c;guardar();}
     if(hojaEd){hoja=-1;hojaEd=false;}
     render();return;}
-  if(e.target.closest('[data-qd]')){if(store.ed[pack.y]){const hx=store.ed[pack.y][selDia]&&store.ed[pack.y][selDia].x;delete store.ed[pack.y][selDia];if(hx)store.ed[pack.y][selDia]={x:hx};}guardar();if(hojaEd){hoja=-1;hojaEd=false;}render();return;}
+  if(e.target.closest('[data-qd]')){if(store.ed[pack.y]){const q=store.ed[pack.y][selDia]||{};delete store.ed[pack.y][selDia];if(q.x){store.ed[pack.y][selDia]={x:q.x};if(q.rec)store.ed[pack.y][selDia].rec=1;}}guardar();if(hojaEd){hoja=-1;hojaEd=false;}render();return;}
   const vc=e.target.closest('[data-vacio]');if(vc){
     const y=+vc.dataset.vacio,n=nDias(y);
     store.packs[y]={actual:{v:1,y,mat:'',n:'',c:'',et:'propio',f:new Date().toISOString().slice(0,10),L:{},D:Array(n).fill(''),F:[],Hm:Array(12).fill(0),Tt:0,Tw:0,vm:31,rg:[144,176,134,162],red:true,fe:[],tel:''}};
@@ -891,7 +900,7 @@ document.addEventListener('click',e=>{
     a.download='cuadrante_'+pack.y+'_'+(pack.et==='definitivo'?'definitivo':'prevision')+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   }
 });
-document.addEventListener('change',e=>{if(e.target.id==='sh-n'&&hoja>=0){setEd(hoja,{n:e.target.value.trim()});return;}if(e.target.id==='pv')comparar();if(e.target.id==='fpdf'&&e.target.files[0])cargarPDF(e.target.files[0]);if(e.target.id==='bkf'&&e.target.files[0]){recuperarCopia(e.target.files[0]);e.target.value='';}});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.rec!==undefined){setEd(+e.target.dataset.rec,{rec:e.target.checked?1:undefined});pintaHoja();return;}if(e.target.id==='sh-n'&&hoja>=0){setEd(hoja,{n:e.target.value.trim()});return;}if(e.target.id==='pv')comparar();if(e.target.id==='fpdf'&&e.target.files[0])cargarPDF(e.target.files[0]);if(e.target.id==='bkf'&&e.target.files[0]){recuperarCopia(e.target.files[0]);e.target.value='';}});
 async function cargarPDF(f){
   const out=$('fmsg');
   try{
