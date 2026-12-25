@@ -424,7 +424,7 @@ const rg=(y,[a,b])=>a===b?corto(y,a):corto(y,a)+' → '+corto(y,b);
 const HDIA=5.23,HBAJA=5.335;
 function comp(i,raw){
   const x=info(pack,i,raw);
-  if(x.tipo==='T')return x.horas||0;if(x.tipo==='V')return HDIA;if(x.tipo==='B')return raw||propio()?HBAJA:comp(i,true);
+  if(x.tipo==='T')return x.horas||0;if(x.tipo==='V')return HDIA;if(x.tipo==='B')return propio()?0:raw?HBAJA:comp(i,true);// sin cuadrante de la empresa solo se anota: cada caso es distinto
   if(!raw&&esNR(x.c))return 0;
   if(x.tipo==='P')return raw?(x.horas||0):comp(i,true);
   return 0;
@@ -611,7 +611,7 @@ function resumenMes(y,m){
     '<div><span>Turnos trabajados</span><b>'+nt+'</b></div>'+
     '<div><span>'+(A.d.length?'Horas según tus turnos':'Horas trabajadas')+'</span><b>'+h(tr)+' h</b></div>'+
     (A.mas?'<div><span>Horas de más apuntadas</span><b class="ok">+'+ajMin(A.mas)+'</b></div>':'')+(A.men?'<div><span>Horas de menos apuntadas</span><b class="mal">−'+ajMin(A.men)+'</b></div>':'')+
-    fCr('V','Vacaciones','5,23 h por día natural')+fCr('B','Baja',propio()?'5,335 h por día natural':'no suma ni resta: cuenta lo que marcaba tu cuadrante. Informativo, según convenio: '+cr.B[0]+' × 5,335 = '+nH(cr.B[0]*HBAJA)+' h')+fCr('P','Permiso retribuido','cuenta como el turno que te tocaba')+
+    fCr('V','Vacaciones','5,23 h por día natural')+fCr('B','Baja',propio()?'solo anotada; si tienes dudas, consúltanos':'no suma ni resta: cuenta lo que marcaba tu cuadrante. Informativo, según convenio: '+cr.B[0]+' × 5,335 = '+nH(cr.B[0]*HBAJA)+' h')+fCr('P','Permiso retribuido','cuenta como el turno que te tocaba')+
     (nNR?'<div><span>Permiso no retribuido y asuntos propios ('+nNR+(nNR===1?' día':' días')+')<br><small class="nota">no computa: '+nH(hNR)+' h por recuperar</small></span><b>0 h</b></div>':'')+(hRec?'<div><span>Hechas para recuperar permiso</span><b style="white-space:nowrap">'+nH(hRec)+' h</b></div>':'')+
     (A.d.length||nCr||nNR?'<div><span><b>Total del mes</b></span><b style="white-space:nowrap">'+nH((tr+A.mas-A.men)/60+hCr)+' h</b></div>':'')+
     '<div><span>Horas nocturnas (22:00–06:00)</span><b>'+h(noc)+' h</b></div>'+
@@ -700,7 +700,7 @@ function hojaDia(i){
   if(motV)return cerr('<div class="sh-s"><b>¿Qué permiso es?</b><br><span class="nota">Se guarda en tu móvil con el día. Los días son los del convenio de Ilunion o los del Estatuto, si son mejores.</span></div><div class="mot">'+MOT.map(([k,n,t])=>'<button type="button" data-mot="'+k+'" aria-pressed="'+(motDe(x)===k)+'"><b>'+esc(n)+'</b><small>'+esc(t)+'</small></button>').join('')+'</div><div class="sh-pie"><button class="btn" data-mot="">Sin indicar motivo</button></div>');
   const v=aj(i),pt=x.tipo==='T',fallos=(pack.F||[]).some(f=>(f[4]||[]).includes(i))||(prev&&prev.y===y&&(prev.D[i]||'')!==(pack.D[i]||''));
   const cambiado=o.c!==undefined||!!o.h;
-  let h='<div class="sh-s"><b>'+esc(descDia(pack,i))+'</b>'+(fe.has(i)?' · festivo':'')+(esNR(x.c)?'<br>No computa. '+(debe(i)?'Quedan <b>'+nH(debe(i))+' h por recuperar</b>':'Ese día no te tocaba turno')+(x.c===AP?avisoAP(i):''):x.tipo==='B'?'<br><b>No suma ni resta</b> en tu cómputo<br><span class="nota">Informativo: 5,335 h por día natural según convenio</span>':'VBP'.includes(x.tipo)?'<br>Computa <b>'+nH(comp(i))+' h</b>'+(x.tipo==='P'?(comp(i)?', como el turno que te tocaba':': ese día no te tocaba turno'):''):'')+(x.l&&pt?'<br>📍 '+esc(x.l):'')+(cambiado&&!propio()?'<br><span class="nota">En el cuadrante de la empresa: '+esc(txtDia(i,true))+'</span>':'')+'</div>'+(fallos?detalleDia(i):'');
+  let h='<div class="sh-s"><b>'+esc(descDia(pack,i))+'</b>'+(fe.has(i)?' · festivo':'')+(esNR(x.c)?'<br>No computa. '+(debe(i)?'Quedan <b>'+nH(debe(i))+' h por recuperar</b>':'Ese día no te tocaba turno')+(x.c===AP?avisoAP(i):''):x.tipo==='B'?'<br><b>No suma ni resta</b> en tu cómputo<br><span class="nota">'+(propio()?'':'Informativo: 5,335 h por día natural según convenio. ')+'Cada caso es distinto: si tienes dudas, consúltanos.</span>':'VBP'.includes(x.tipo)?'<br>Computa <b>'+nH(comp(i))+' h</b>'+(x.tipo==='P'?(comp(i)?', como el turno que te tocaba':': ese día no te tocaba turno'):''):'')+(x.l&&pt?'<br>📍 '+esc(x.l):'')+(cambiado&&!propio()?'<br><span class="nota">En el cuadrante de la empresa: '+esc(txtDia(i,true))+'</span>':'')+'</div>'+(fallos?detalleDia(i):'');
   // apuntar
   const pb=(k,t,sub,dis)=>'<button type="button" class="gr" data-pan="'+k+'" aria-expanded="'+(panel===k)+'"'+(dis?' disabled':'')+'>'+t+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
   h+='<div class="sh-h">Apuntar en este día</div>';
