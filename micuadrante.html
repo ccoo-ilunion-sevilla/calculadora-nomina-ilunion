@@ -372,12 +372,13 @@ const AUS=[['Baja','B','Baja'],['Perm','P','Permiso retribuido'],[NR,'P','Permis
 /* motivos del permiso retribuido: V Convenio Ilunion Seguridad (BOE-A-2023-7389), arts. 59, 60 y 82; enfermedad, art. 37.3.b ET; fallecimiento, art. 37.3.b bis ET (RDL 42/2026, BOE-A-2026-24700) */
 const MOT=[['enf','Enfermedad u hospitalización de familiar','5 días (Estatuto, art. 37.3.b)'],['fal','Fallecimiento de familiar','Pareja, padres o hijos: 10 días laborables. Hasta 2.º grado: 3, o 5 con desplazamiento (Estatuto, art. 37.3, desde el 26/11/2026)'],
   ['med','Médico especialista','Hasta 3 horas (art. 60.k)'],['hij','Acompañar a un hijo al médico','Menor de 12 años, 2 al año (art. 60.n)'],
+  ['fue','Urgencia familiar (fuerza mayor)','Horas sueltas, hasta 4 días al año (Estatuto, art. 37.9)'],['cli','No poder llegar al trabajo por temporal o riesgo grave','Hasta 4 días (Estatuto, art. 37.3.g)'],
   ['asp','Asuntos propios','1 día al año (art. 59)'],['mud','Traslado de domicilio','2 días (art. 60.d)'],
   ['deb','Juicio o deber inexcusable','El tiempo indispensable (art. 60.e)'],['exa','Examen oficial','El necesario (art. 60.f)'],
   ['bfa','Boda de un familiar','1 día; 3 si es a más de 150 km (art. 60.g)'],['bau','Bautizo o comunión','Hijo o nieto, 1 día (art. 60.h)'],
   ['boda','Mi boda','18 días (art. 60.a)'],['nac','Nacimiento o adopción','Art. 60.b y c'],
   ['pre','Prenatales o trámites de adopción','El tiempo indispensable (art. 60.l)'],['lac','Lactancia','1 h al día o 23 días seguidos (art. 60.m)'],
-  ['sin','Horas sindicales','Representantes (art. 82)'],['otr','Otro motivo','Explícalo en la nota']];
+  ['don','Donación de órganos o tejidos','El tiempo indispensable (Estatuto, art. 37.3)'],['mor','Acompañar en la ayuda para morir','El día en que se realiza (Estatuto, art. 37.3.i)'],['sin','Horas sindicales','Representantes (art. 82)'],['otr','Otro motivo','Explícalo en la nota']];
 const MOT0={'A.P.':'asp','Nac':'nac','Boda':'boda'};
 const motDe=x=>x.tipo==='P'?(MOT0[x.c]||x.m||''):'';
 const nomMot=k=>(MOT.find(a=>a[0]===k)||[,''])[1];
@@ -414,7 +415,8 @@ const rg=(y,[a,b])=>a===b?corto(y,a):corto(y,a)+' → '+corto(y,b);
 /* ---------- cómputo de jornada ----------
    Vacaciones: 5,23 h por día natural (162/31; art. 56.7.c Ilunion y 52.7.c estatal; cuadra con los totales de la empresa).
    Baja y matrimonio propio: 5,335 h por día natural (1782/334; art. 56.7.b y 52.7.b).
-   Permiso retribuido: como si se hubiera trabajado, las horas del turno que tocaba ese día.
+   Permiso retribuido: como si se hubiera trabajado, las horas del turno que tocaba ese día (práctica de la empresa;
+   los convenios fijan 7,487 h por día programado como regla general, sin que pueda originar déficit).
    Permiso no retribuido: 0 h; las del turno quedan por recuperar. */
 const HDIA=5.23,HBAJA=5.335;
 function comp(i,raw){
@@ -686,7 +688,7 @@ function hojaDia(i){
   if(!antes||antes.i!==i||antes.y!==y){antes={i,y,v:JSON.stringify(o)};panel=aj(i)?'aj':'';masT=false;}
   const cerr=t=>'<div class="sheet-bg"><div class="sheet" role="dialog" aria-label="Detalle del día"><div class="sh-asa"></div><div class="sh-t">'+DIAS[w]+' '+d.getUTCDate()+' de '+MES[d.getUTCMonth()].toLowerCase()+'</div>'+t+'</div></div>';
   if(hojaEd)return cerr(detalleDia(i)+editorDia(i)+'<div class="sh-pie"><button class="btn" data-shx="1">Cerrar</button></div>');
-  if(motV)return cerr('<div class="sh-s"><b>¿Qué permiso es?</b><br><span class="nota">Se guarda en tu móvil con el día. Los días son los del convenio de Ilunion, salvo que ponga otra cosa.</span></div><div class="mot">'+MOT.map(([k,n,t])=>'<button type="button" data-mot="'+k+'" aria-pressed="'+(motDe(x)===k)+'"><b>'+esc(n)+'</b><small>'+esc(t)+'</small></button>').join('')+'</div><div class="sh-pie"><button class="btn" data-mot="">Sin indicar motivo</button></div>');
+  if(motV)return cerr('<div class="sh-s"><b>¿Qué permiso es?</b><br><span class="nota">Se guarda en tu móvil con el día. Los días son los del convenio de Ilunion o los del Estatuto, si son mejores.</span></div><div class="mot">'+MOT.map(([k,n,t])=>'<button type="button" data-mot="'+k+'" aria-pressed="'+(motDe(x)===k)+'"><b>'+esc(n)+'</b><small>'+esc(t)+'</small></button>').join('')+'</div><div class="sh-pie"><button class="btn" data-mot="">Sin indicar motivo</button></div>');
   const v=aj(i),pt=x.tipo==='T',fallos=(pack.F||[]).some(f=>(f[4]||[]).includes(i))||(prev&&prev.y===y&&(prev.D[i]||'')!==(pack.D[i]||''));
   const cambiado=o.c!==undefined||!!o.h;
   let h='<div class="sh-s"><b>'+esc(descDia(pack,i))+'</b>'+(fe.has(i)?' · festivo':'')+(x.c===NR?'<br>No computa. '+(debe(i)?'Quedan <b>'+nH(debe(i))+' h por recuperar</b>':'Ese día no te tocaba turno'):'VBP'.includes(x.tipo)?'<br>Computa <b>'+nH(comp(i))+' h</b>'+(motDe(x)==='boda'?' por día natural':x.tipo==='P'?(comp(i)?', como el turno que te tocaba':': ese día no te tocaba turno'):''):'')+(x.l&&pt?'<br>📍 '+esc(x.l):'')+(cambiado&&!propio()?'<br><span class="nota">En el cuadrante de la empresa: '+esc(txtDia(i,true))+'</span>':'')+'</div>'+(fallos?detalleDia(i):'');
