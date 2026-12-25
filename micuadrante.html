@@ -131,6 +131,7 @@ table.h td.bad{background:#FFD9D9;font-weight:700}
 .chp[aria-pressed="true"]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
 .dia .lg{font-size:8px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
 .dia.ed::before{content:'✎';position:absolute;bottom:1px;right:3px;font-size:9px;color:var(--azul)}
+.dat{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--linea);padding-top:8px;margin-top:8px;font-size:14.5px}
 .prev{margin-top:10px;background:#5B636D;border-radius:8px;padding:8px;overflow:auto;max-height:52vh}.prev canvas{display:block;width:100%;height:auto;background:#fff;margin-bottom:8px;cursor:zoom-in}.prev canvas:last-child{margin-bottom:0}.prev.zoom canvas{width:230%;cursor:zoom-out}
 /* contador del mes y del año */
 .ct0{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.ct0 h2{margin:0}
@@ -823,8 +824,10 @@ function hazPDF(m,mot){
     F.forEach(f=>{const L=f.c.map((t,i)=>D.parte(t==null?'':t,C[i][2],8.5,f.b)),h=Math.max(...L.map(a=>a.length))*10+2.6;if(cabe(h))ca();if(f.k)D.r(LX,D.y-9,RX-LX,h,f.k);
       L.forEach((a,i)=>a.forEach((t,j)=>t&&D.t(t,C[i][3]==='r'?C[i][1]+C[i][2]:C[i][1],D.y+j*10,8.5,{a:C[i][3],b:f.b})));D.y+=h;D.l(LX,D.y-9,RX);});D.y+=4;};
   cab();
-  const q=[pack.n&&'Nombre: '+pack.n,pack.mat&&'Nº de empleado: '+pack.mat,pack.c&&'Servicio: '+pack.c,'Cuadrante: '+pack.et+' '+y,'Fecha del documento: '+hoy.toLocaleDateString('es-ES')].filter(Boolean);
-  D.parte(q.join('   ·   '),RX-LX,9).forEach(l=>{D.t(l,LX,D.y,9);D.y+=12;});
+  const dt=datosT(),cp=(e,v,x,w,b)=>{D.t(e,x,D.y,7.5,{c:G});D.t(D.parte(v||'—',w,10,b)[0],x,D.y+12,10,{b});};
+  D.r(LX,D.y-9,RX-LX,48,'#F4F5F7');
+  cp('Trabajador/a',dt.n,LX+8,330,1);cp('Nº de empleado',dt.mat,LX+360,150,1);D.y+=23;
+  cp('Servicio o centro',dt.c,LX+8,200);cp('Cuadrante',pack.et+' '+y,LX+220,130);cp('Fecha del documento',hoy.toLocaleDateString('es-ES'),LX+360,150);D.y+=31;
   const mk='#FFF6DD',motivo=i=>{const x=info(pack,i),o=(store.ed[y]||{})[i]||{},a=[];if(o.rec&&sobra(i))a.push('Recupera permiso: '+nH(sobra(i))+' h');if(mot&&x.c==='Perm'&&x.m)a.push(nomMot(x.m));if(mot&&x.n)a.push(x.n);return a.join('. ');};
   const real=i=>{const x=info(pack,i);if(x.c==='Perm'||motDe(x))return'Permiso retribuido';return descDia(pack,i).replace(/ \([\d,]+ h\)$/,'')+(x.l&&x.tipo==='T'?' · '+x.l:'');};
   if(m>=0){
@@ -853,19 +856,29 @@ function hazPDF(m,mot){
     if((pack.F||[]).length){tit('Fallos detectados en el cuadrante');pack.F.forEach(f=>{txt(f[1]+(f[3]?' ('+f[3]+')':''),{b:1});txt(f[2]);D.y+=3;});}
   }
   const u=D.fin(logo,['Registro personal del trabajador, hecho con «Mi cuadrante». Los turnos salen del cuadrante cargado; los cambios y las horas de más o de menos los anota el trabajador.','No sustituye al registro de jornada de la empresa. Contrasta siempre con el cuadrante oficial.']);
-  const F0=new File([u],'micuadrante_'+(m<0?'':String(m+1).padStart(2,'0')+'_'+MES[m].toLowerCase()+'_')+y+(pack.mat?'_'+String(pack.mat).replace(/\W/g,''):'')+'.pdf',{type:'application/pdf'});
+  const F0=new File([u],'micuadrante_'+(m<0?'':String(m+1).padStart(2,'0')+'_'+MES[m].toLowerCase()+'_')+y+(datosT().mat?'_'+datosT().mat.replace(/\W/g,''):'')+'.pdf',{type:'application/pdf'});
   F0.pags=D.V;return F0;
 }
 const puedeCompartir=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]}));}catch(e){return false;}};
 async function guardaArchivo(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true;}
 let pdfM=null,pdfMot=true;
 const botPDF=m=>'<p style="margin-top:12px"><button class="btn" data-pdf="'+m+'" style="width:100%;min-height:46px">📄 Ver PDF '+(m<0?'del año':'de '+MES[m].toLowerCase())+'</button></p>';
-let pdfF=null,pdfZ=false;
+let pdfF=null,pdfZ=false,datV=false;
+/* datos del trabajador para el PDF: los del cuadrante, o los que escriba él (se guardan en su móvil) */
+const delPack=()=>({n:pack.n||'',mat:pack.mat?String(pack.mat):'',c:pack.c||''});
+function datosT(){const p=delPack(),d=store.dat||{};return{n:d.n!=null?d.n:p.n,mat:d.mat!=null?d.mat:p.mat,c:d.c!=null?d.c:p.c};}
+function cajaDatos(){
+  const d=datosT(),f=!d.n||!d.mat;
+  if(!datV&&!f)return '<div class="dat"><p><b>'+esc(d.n)+'</b><br><span class="nota">Nº '+esc(d.mat)+(d.c?' · '+esc(d.c):'')+'</span></p><button type="button" class="ajl" data-datv="1">Cambiar</button></div>';
+  return '<div class="aj"><b style="font-size:14.5px">Mis datos</b><p class="nota">'+(f?'Faltan datos. Rellénalos para que salgan en el PDF; se guardan en tu móvil.':'Se guardan en tu móvil.')+'</p><label for="dt-n">Nombre y apellidos</label><input type="text" id="dt-n" maxlength="80" autocomplete="name" value="'+esc(d.n)+'">'+
+    '<div class="fila2"><div><label for="dt-m">Nº de empleado</label><input type="text" id="dt-m" maxlength="15" inputmode="numeric" autocomplete="off" value="'+esc(d.mat)+'"></div><div><label for="dt-c">Servicio o centro</label><input type="text" id="dt-c" maxlength="60" autocomplete="off" value="'+esc(d.c)+'"></div></div><p style="margin-top:10px"><button type="button" class="btn pri" data-datg="1">Guardar mis datos</button></p></div>';
+}
+function guardaDatos(){if(!$('dt-n'))return;store.dat={n:$('dt-n').value.trim(),mat:$('dt-m').value.trim(),c:$('dt-c').value.trim()};guardar();}
 function hojaPDF(){
   const sh=puedeCompartir();
   return '<div class="sheet-bg"><div class="sheet" role="dialog" aria-label="Vista previa del PDF"><div class="sh-asa"></div><div class="sh-t">PDF '+(pdfM<0?'del año '+pack.y:'de '+MES[pdfM].toLowerCase()+' '+pack.y)+'</div>'+
     '<label class="rec" style="border-top:0"><input type="checkbox" id="pdf-mot"'+(pdfMot?' checked':'')+'> Incluir el motivo de los permisos y mis notas</label><p class="nota">Quítalo si se lo vas a dar a la empresa y no quieres que lo vea.</p>'+
-    '<div id="pdf-prev" class="prev" aria-label="Vista previa"></div><p class="nota">Toca la hoja para ampliarla. No se manda a nadie si tú no lo envías.</p>'+
+    '<div id="pdf-dat">'+cajaDatos()+'</div><div id="pdf-prev" class="prev" aria-label="Vista previa"></div><p class="nota">Toca la hoja para ampliarla. No se manda a nadie si tú no lo envías.</p>'+
     '<div class="sh-pie" style="flex-wrap:wrap"><div id="pdf-msg" style="flex:1 1 100%"></div>'+(sh?'<button class="btn pri" data-pdfs="1">Enviar</button>':'')+'<button class="btn'+(sh?'':' pri')+'" data-pdfd="1">Guardar PDF</button><button class="btn" data-pdfx="1">Cerrar</button></div></div></div>';
 }
 function previaPDF(){
@@ -1047,7 +1060,7 @@ function render(){if(window.__bloq)return;if(hoja<0){antes=null;motV=false;}
 }
 document.addEventListener('click',e=>{
   if(!e.target.closest('[data-shx],[data-selok],[data-selya]'))gMsg=false;
-  const pf0=e.target.closest('[data-pdf]');if(pf0){pdfM=+pf0.dataset.pdf;pdfZ=false;renderK();previaPDF();return;}
+  const pf0=e.target.closest('[data-pdf]');if(pf0){pdfM=+pf0.dataset.pdf;pdfZ=false;datV=false;renderK();previaPDF();return;}
   if(pdfM!==null){
     const env=e.target.closest('[data-pdfs]'),gua=e.target.closest('[data-pdfd]');
     if(env||gua){const ms=(t,k)=>{const q=$('pdf-msg');if(q)q.innerHTML='<div class="aviso '+k+'">'+esc(t)+'</div>';};
@@ -1055,6 +1068,8 @@ document.addEventListener('click',e=>{
       if(env)navigator.share({files:[f],title:f.name}).then(()=>ms('Listo.','okk')).catch(x=>{if(x&&x.name!=='AbortError')ms('No se ha podido enviar. Prueba con «Guardar PDF».','err');});
       else guardaArchivo(f).then(ok=>ok&&ms('PDF creado: '+f.name,'okk')).catch(()=>ms('No se ha podido guardar el PDF.','err'));
       return;}
+    if(e.target.closest('[data-datv]')){datV=true;$('pdf-dat').innerHTML=cajaDatos();$('dt-n').focus();return;}
+    if(e.target.closest('[data-datg]')){guardaDatos();datV=false;$('pdf-dat').innerHTML=cajaDatos();previaPDF();return;}
     if(e.target.closest('[data-pdfx]')||e.target.classList.contains('sheet-bg')){pdfM=null;pdfF=null;renderK();return;}
     if(e.target.closest('#pdf-prev canvas')){pdfZ=!pdfZ;$('pdf-prev').classList.toggle('zoom',pdfZ);return;}
     if(e.target.closest('.sheet'))return;
@@ -1175,7 +1190,7 @@ document.addEventListener('click',e=>{
     a.download='cuadrante_'+pack.y+'_'+(pack.et==='definitivo'?'definitivo':'prevision')+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   }
 });
-document.addEventListener('change',e=>{if(e.target.id==='pdf-mot'){pdfMot=e.target.checked;previaPDF();return;}if(e.target.id==='brl'){pintaSel();return;}if(e.target.dataset&&e.target.dataset.rec!==undefined){setEd(+e.target.dataset.rec,{rec:e.target.checked?1:undefined});pintaHoja();return;}if(e.target.id==='sh-n'&&hoja>=0){setEd(hoja,{n:e.target.value.trim()});return;}if(e.target.id==='pv')comparar();if(e.target.id==='fpdf'&&e.target.files[0])cargarPDF(e.target.files[0]);if(e.target.id==='bkf'&&e.target.files[0]){recuperarCopia(e.target.files[0]);e.target.value='';}});
+document.addEventListener('change',e=>{if(['dt-n','dt-m','dt-c'].includes(e.target.id)){guardaDatos();previaPDF();return;}if(e.target.id==='pdf-mot'){pdfMot=e.target.checked;previaPDF();return;}if(e.target.id==='brl'){pintaSel();return;}if(e.target.dataset&&e.target.dataset.rec!==undefined){setEd(+e.target.dataset.rec,{rec:e.target.checked?1:undefined});pintaHoja();return;}if(e.target.id==='sh-n'&&hoja>=0){setEd(hoja,{n:e.target.value.trim()});return;}if(e.target.id==='pv')comparar();if(e.target.id==='fpdf'&&e.target.files[0])cargarPDF(e.target.files[0]);if(e.target.id==='bkf'&&e.target.files[0]){recuperarCopia(e.target.files[0]);e.target.value='';}});
 async function cargarPDF(f){
   const out=$('fmsg');
   try{
