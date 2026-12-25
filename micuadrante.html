@@ -937,6 +937,7 @@ function previaPDF(){
       else if(lg)try{g.drawImage(lg,q[1],q[2],q[3],q[4]);}catch(e){}});
     b.appendChild(c);});
 }
+function pieDia(i){const dif=antes&&JSON.stringify(edD(i))!==antes.v;return (dif?'<button class="btn" data-shu="1">Deshacer</button>':'')+'<button class="btn pri" data-shx="1">'+(dif?'Guardar':'Cerrar')+'</button>';}
 function hojaDia(i){
   const y=pack.y,x=info(pack,i),d=fec(y,i),w=d.getUTCDay(),fe=fesSet(y),o=(store.ed[y]||{})[i]||{};
   if(!antes||antes.i!==i||antes.y!==y){antes={i,y,v:JSON.stringify(o)};panel=aj(i)?'aj':'';masT=false;}
@@ -967,8 +968,7 @@ function hojaDia(i){
   h+='<div class="sh-h">Vacaciones, permiso o baja</div><div class="bt2">'+bt(codVac(),'cv','Vacaciones','',x.tipo==='V')+AUS.filter(a=>!MOT0[a[0]]).map(([c,t,n])=>bt(c,t==='B'?'cb':esNR(c)?'cs':'cp',n,c==='Perm'?nomMot(motDe(x)):c===AP?'No computa · 1 al año':'',x.c===c||(t==='B'&&x.tipo==='B')||(c==='Perm'&&!!MOT0[x.c]))).join('')+'</div>';
   if(cambiado&&!propio())h+='<p style="margin-top:12px"><button class="btn" data-pc="" style="width:100%">Volver a lo que dice el cuadrante</button></p>';
   h+='<p style="margin-top:12px;display:flex;flex-wrap:wrap;gap:4px 18px"><button class="ajl" data-shm="1">'+(o.c!==undefined?'Poner lo mismo en más días':'Editar varios días')+'</button><button class="ajl" data-she="1">Festivo local y más opciones</button></p>';
-  const dif=JSON.stringify(o)!==antes.v;
-  return cerr(h+'<div class="sh-pie">'+(dif?'<button class="btn" data-shu="1">Deshacer</button>':'')+'<button class="btn pri" data-shx="1">'+(dif?'Guardar':'Cerrar')+'</button></div>');
+  return cerr(h+'<div class="sh-pie" id="pie-dia">'+pieDia(i)+'</div>');
 }
 function detalleDia(i){
   const y=pack.y,x=info(pack,i);let h='<div class="det"><b>'+fmt(y,i)+'</b><br>'+esc(descDia(pack,i));
@@ -1247,7 +1247,7 @@ function ponHoras(i){
   if(x.tipo==='L'){if(A!=null&&B!=null&&A!==B)ponAj(i,B>A?B-A:B+DIA-A,0,a.value);}
   else{const s=segs(x.hor),cerca=(t,ref)=>{let q=t;while(q-ref>DIA/2)q-=DIA;while(ref-q>DIA/2)q+=DIA;return q;};
     const en=A==null?0:s[0][0]-cerca(A,s[0][0]),fin=s[s.length-1][1],sa=B==null?0:cerca(B,fin)-fin;ponAj(i,en+sa,en);if(en&&en+sa===0)setEd(i,{h:hhmm(s[0][0]-en)+'-'+hhmm(fin+sa)});}
-  const q=document.querySelector('[data-ajr="'+i+'"]'),w=document.querySelector('[data-ajp="'+i+'"]');if(q)q.innerHTML=ajRes(i);if(w)w.innerHTML=ajPor(i);
+  const q=document.querySelector('[data-ajr="'+i+'"]'),w=document.querySelector('[data-ajp="'+i+'"]');if(q)q.innerHTML=ajRes(i);if(w)w.innerHTML=ajPor(i);if($('pie-dia')&&hoja===i)$('pie-dia').innerHTML=pieDia(i);
 }
 document.addEventListener('change',e=>{const dh=e.target.dataset||{};if(dh.hin!==undefined||dh.hout!==undefined){ponHoras(+(dh.hin!==undefined?dh.hin:dh.hout));return;}
   if(dh.qn!==undefined){const i=+dh.qn;setEd(i,{qn:e.target.value.trim()||undefined});const o=edD(i);if(o.qi||o.qn){store.uq={qi:o.qi,qn:o.qn};guardar();}return;}
