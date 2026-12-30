@@ -1143,7 +1143,10 @@ function paquete(ti){
   const D=t.celdas.map((c,i)=>delMes(i)?(c||'').trim().toUpperCase():''),L={};
   new Set(D.filter(Boolean)).forEach(c=>{const g=leyAct[c];L[c]=g?[g.tipo,g.segs?g.segs.map(s=>hh(s[0])+'-'+hh(s[1])).join('+'):'',g.horas===null||g.horas===undefined?null:r2(g.horas)]:['?','',null];});
   const F=fallosHoja(ti).filter(f=>ms===null||(f.dias.length&&delMes(f.dias[0]))).map(f=>[f.sev==='error'?'e':'a',Motor.REGLAS[f.regla].n,f.det,Motor.REGLAS[f.regla].f.replace(' (criterio permisivo)',''),f.dias]);
-  return{v:1,y,mat:matDe(ti),n:t.nom||'',c:pl.centro||'',et:hojaOp.etapa==='definitivo'?'definitivo':'previsión',f:new Date().toISOString().slice(0,10),
+  // Metro: todos los turnos de la leyenda, para elegirlos en «Otro horario»
+  const ls={};
+  if(/metro/i.test(pl.centro||''))Object.keys(leyAct).forEach(c=>{const g=leyAct[c];if(g.tipo==='T'&&g.segs&&g.segs.length)ls[c]=[g.segs.map(s=>hh(s[0])+'-'+hh(s[1])).join('+'),g.horas===null||g.horas===undefined?null:r2(g.horas),'',''];});
+  return{v:1,y,mat:matDe(ti),n:t.nom||'',c:pl.centro||'',...(Object.keys(ls).length?{ls}:{}),et:hojaOp.etapa==='definitivo'?'definitivo':'previsión',f:new Date().toISOString().slice(0,10),
     L,D,F,Hm:r.horasMes.map(r2),Tt:r2(r.horas),Tw:r2(r.horasTrab),vm:P.vacaciones,rg:[P.mesMin,P.mesMax,P.febMin,P.febMax],red:!!(r.reducido||r.pct<100),
     fe:pl.festivos?[...pl.festivos].sort((a,b)=>a-b):[],tel:hojaOp.tel||'',...(ms!==null?{ms:[ms]}:{})};
 }
