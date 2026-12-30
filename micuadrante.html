@@ -155,6 +155,7 @@ table.h td.bad{background:#FFD9D9;font-weight:700}
 .ley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--tinta-2)}.ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
 .frs{font-size:14.5px;margin-top:10px}.frs p+p{margin-top:4px}
 .dtl{margin-top:12px;border-top:1px solid var(--linea)}.dtl summary{padding:12px 0 6px;font-weight:700;font-size:14px;color:var(--azul);cursor:pointer}
+#dt-otr summary{padding:13px 12px;margin-bottom:4px;border:1px solid var(--linea);border-radius:8px;background:#EEF1F4}
 .mot{display:grid;gap:8px;margin-top:14px}.mot button{text-align:left;background:var(--papel);border:3px solid transparent;border-radius:10px;padding:10px 12px;min-height:54px;color:var(--tinta);font:500 14px/1.3 'Inter',sans-serif;cursor:pointer}
 .mot b{display:block;font-size:15.5px}.mot small{font-size:13px;color:var(--tinta-2)}.mot [aria-pressed=true]{border-color:#A3245C;background:#FBEAF2}
 .gu{margin:8px 0 12px}
@@ -581,7 +582,7 @@ function cuentaTurnos(){
 }
 const cabAnio=()=>botEdit()+panelEdit()+(edit?'':cajaGuardar()+cajaAnual(-1)+cuentaTurnos());
 let detMes=false,detAnio=false;
-document.addEventListener('toggle',e=>{if(e.target.id==='dt-mes')detMes=e.target.open;if(/^m-/.test(e.target.id)){if(e.target.open)masO=e.target.id;else if(masO===e.target.id)masO='';}if(e.target.id==='dt-anio')detAnio=e.target.open;},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='dt-mes')detMes=e.target.open;if(e.target.id==='dt-otr')otrV=e.target.open;if(/^m-/.test(e.target.id)){if(e.target.open)masO=e.target.id;else if(masO===e.target.id)masO='';}if(e.target.id==='dt-anio')detAnio=e.target.open;},true);
 
 /* ---------- horas de más y de menos ----------
    store.ed[año][día].x = minutos apuntados por el trabajador (positivos o negativos) sobre su turno.
@@ -820,7 +821,7 @@ function setEd(i,v){
   guardar();
 }
 /* buscador con el resto de turnos del servicio; at = qué hace cada botón (data-brush, data-pc o data-mp) */
-let busT='',cenT='';
+let busT='',cenT='',otrV=false;
 /* centros del servicio, primero en el que más trabaja; si solo hay uno (Metro) no se separa */
 function centrosS(){const n={};Object.values(pack.ls||{}).forEach(q=>{if(q[3])n[q[3]]=0;});pack.D.forEach(c=>{const q=delServ(pack,c);if(q&&q[3])n[q[3]]++;});return Object.keys(n).sort((a,b)=>n[b]-n[a]);}
 function otrosT(at,ya){
@@ -828,8 +829,10 @@ function otrosT(at,ya){
   const C=centrosS(),fila=c=>{const q=pack.ls[c];return '<button type="button" '+at+'="'+esc(c)+'" data-q="'+esc(normL(c+' '+horTxt(q[0])+' '+lugS(q)))+'"><i class="'+franja(q[0])+'"></i><b>'+esc(c)+'</b><span>'+esc(horTxt(q[0]))+(q[2]?'<small>'+esc(q[2])+'</small>':'')+'</span></button>';};
   const gr=C.length>1?C.map(z=>[z,K.filter(c=>pack.ls[c][3]===z)]).concat([['Otros',K.filter(c=>!pack.ls[c][3])]]).filter(g=>g[1].length):[['',K]];
   if(!gr.some(g=>g[0]===cenT))cenT='';
-  return '<div class="otr">'+'<div class="otc">Otros turnos de tu servicio ('+K.length+')</div>'+(gr.length>1?'<label>Centro<select data-cen="1"><option value="">Todos los centros</option>'+gr.map(g=>'<option'+(g[0]===cenT?' selected':'')+'>'+esc(g[0])+'</option>').join('')+'</select></label>':'')+
+  const tit='Otros turnos de tu servicio ('+K.length+')',h='<div class="otr">'+(at==='data-pc'?'<div class="otc">'+tit+'</div>':'')+(gr.length>1?'<label>Centro<select data-cen="1"><option value="">Todos los centros</option>'+gr.map(g=>'<option'+(g[0]===cenT?' selected':'')+'>'+esc(g[0])+'</option>').join('')+'</select></label>':'')+
     '<label>Buscar<input type="search" data-otrq="1" autocomplete="off" placeholder="Código, hora o puesto" value="'+esc(busT)+'"></label><div class="otl">'+gr.map(g=>'<div data-cgr="'+esc(g[0])+'"'+(cenT&&cenT!==g[0]?' hidden':'')+'>'+(g[0]?'<div class="oth">'+esc(g[0])+'</div>':'')+g[1].map(fila).join('')+'</div>').join('')+'</div><p class="nota" hidden>No hay ninguno así.</p></div>';
+  // fuera de «Otro horario» va plegada, para que no estorbe a los turnos habituales
+  return at==='data-pc'?h:'<details class="dtl" id="dt-otr"'+(otrV?' open':'')+'><summary>'+tit+'</summary>'+h+'</details>';
 }
 function filtraT(){document.querySelectorAll('.otr').forEach(d=>{const P=normL(busT).split(/\s+/).filter(Boolean);let n=0;d.querySelectorAll('[data-cgr]').forEach(g=>{let m=0;g.querySelectorAll('[data-q]').forEach(b=>{const t=b.dataset.q.split(/\s+/),ok=P.every(p=>/^\d+$/.test(p)?t.some(x=>x.startsWith(p)||x.startsWith('0'+p)):b.dataset.q.includes(p));b.hidden=!ok;if(ok)m++;});g.hidden=!m||!!(cenT&&cenT!==g.dataset.cgr);if(!g.hidden)n+=m;});const q=d.querySelector('p');q.hidden=!!n;q.textContent=cenT?'No hay ninguno así en este centro. Prueba con «Todos los centros».':'No hay ninguno así.';});}
 let panel='',masT=false,antes=null,motV=false,brushMot='';
@@ -844,7 +847,7 @@ const codVac=()=>Object.keys(pack.L).find(c=>pack.L[c][0]==='V')||'V';
 let selS=new Set(),multi='',multiN='',ultM=null,ses=null,masE='',detEd=false;
 const nD=n=>n+(n===1?' día':' días');
 const selOrd=()=>[...selS].sort((a,b)=>a-b);
-function iniEdit(c,m){cenT='';edit=true;brush=c||null;brushMot=m||'';brushLug='';nuevoT=gesT=rotT=false;masE=propio()&&!turnosUso().length?'m':'';edT=null;selS=new Set();multi='';multiN='';hoja=-1;ses={y:pack.y,ed:JSON.stringify(store.ed[pack.y]||{}),T:new Set()};}
+function iniEdit(c,m){cenT='';otrV=false;edit=true;brush=c||null;brushMot=m||'';brushLug='';nuevoT=gesT=rotT=false;masE=propio()&&!turnosUso().length?'m':'';edT=null;selS=new Set();multi='';multiN='';hoja=-1;ses={y:pack.y,ed:JSON.stringify(store.ed[pack.y]||{}),T:new Set()};}
 function finEdit(){edit=false;brush=null;brushLug='';selS=new Set();multi='';multiN='';ses=null;}
 function renderK(){busT='';const w=window.scrollY,a=document.querySelector('.anio'),x=a?a.scrollLeft:0;render();const b=document.querySelector('.anio');if(b)b.scrollLeft=x;window.scrollTo(0,w);}
 const nomPon=(c,m)=>{const au=AUS.find(k=>k[0]===c);return c===''?(propio()?'marcas quitadas':'como en el cuadrante'):c==='-'?'Libre':c===codVac()||c==='V'?'Vacaciones':c==='Perm'&&m?'Permiso retribuido, '+nomMot(m).toLowerCase():au?au[2]:'Turno '+c+(delServ(pack,c)?' ('+horTxt(delServ(pack,c)[0])+(lugS(delServ(pack,c))?', '+lugS(delServ(pack,c)):'')+')':'');};
