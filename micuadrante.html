@@ -335,6 +335,19 @@ function importar(p){
   if(act&&firma(act)!==firma(p))e.previa=act;
   e.actual=p;store.packs[p.y]=e;store.ultimo=p.y;guardar();return true;
 }
+/* Enlace de la leyenda (#t=): todos los turnos del servicio. Corrige horarios y no toca días ni marcas.
+   Los turnos van en el enlace, no en esta página. */
+function ponLeyenda(q){
+  if(!q||q.t!==1||!q.ls||!q.y)throw new Error('El enlace no tiene el formato esperado.');
+  const e=store.packs&&store.packs[q.y],p=e&&e.actual;
+  if(!p)throw new Error('Primero abre tu cuadrante '+q.y+' y después este enlace.');
+  if(!/metro/i.test(p.c||''))throw new Error('Estos turnos son solo para cuadrantes de Metro.');
+  p.ls=q.ls;
+  Object.keys(p.L).forEach(c=>{const g=q.ls[c];if(g&&p.L[c][0]==='T')p.L[c]=['T',g[0],g[1]];});
+  store.ultimo=q.y;guardar();
+}
+const avisa=t=>setTimeout(()=>alert(t),150);
+const LEY_OK='Listo: ya tienes todos los turnos del servicio en «Otro horario» y los horarios al día.';
 /* ---------- copia de seguridad ---------- */
 const hayMarcas=()=>Object.values(store.ed||{}).some(m=>Object.keys(m||{}).length)||Object.keys(store.pal||{}).length||Object.keys(store.hx||{}).length||Object.keys(store.lug||{}).length;
 function cajaCopia(breve){
@@ -1354,13 +1367,20 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-sug]
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.otrq){busT=e.target.value;filtraT();return;}if(e.target.dataset&&e.target.dataset.lug)pintaSug(e.target);if(e.target.id==='brl')brushLug=e.target.value.trim();if(e.target.id==='pv'){clearTimeout(window.__t);window.__t=setTimeout(comparar,500);}});
 
 async function cargarTexto(txt){
-  const m=String(txt).match(/#d=([A-Za-z]\.[A-Za-z0-9_-]+)/);
+  const m=String(txt).match(/#([dt])=([A-Za-z]\.[A-Za-z0-9_-]+)/);
   if(!m){$('pmsg').innerHTML='<div class="aviso err">No encuentro el enlace en lo que has pegado. Copia el enlace completo del mensaje.</div>';return;}
-  try{const p=await decodificar(m[1]);if(importar(p)){cargarActivo();tab='hoy';selDia=-1;window.__msg=null;render();}}
+  try{const p=await decodificar(m[2]);
+    if(m[1]==='t'){ponLeyenda(p);cargarActivo();tab='hoy';selDia=-1;render();avisa(LEY_OK);return;}
+    if(importar(p)){cargarActivo();tab='hoy';selDia=-1;window.__msg=null;render();}}
   catch(err){$('pmsg').innerHTML='<div class="aviso err">'+esc(err.message)+'</div>';}
 }
 async function desdeHash(){
-  const h=location.hash;if(!h.startsWith('#d='))return false;
+  const h=location.hash;
+  if(h.startsWith('#t=')){
+    try{ponLeyenda(await decodificar(h.slice(3)));cargarActivo();tab='hoy';selDia=-1;avisa(LEY_OK);}catch(err){avisa(err.message);}
+    history.replaceState(null,'',location.pathname+location.search);return true;
+  }
+  if(!h.startsWith('#d='))return false;
   try{
     const p=await decodificar(h.slice(3));
     // Abierta desde el icono de inicio: el enlace va dentro del icono. Solo se carga si este móvil aún no tiene su cuadrante,
